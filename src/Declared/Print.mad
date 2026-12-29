@@ -1,4 +1,4 @@
-import type { DeclaredFlag, Invalid } from "@/Declared/Flags"
+import type { DeclaredFlag, FlagKind, Invalid } from "@/Declared/Flags"
 
 import { equals, identity, ifElse } from "Function"
 import IO from "IO"
@@ -18,7 +18,7 @@ import {
 } from "@/Declared/Flags"
 import { camelToKebab } from "@/String"
 
-export alias DeclarationRenderer = String -> String -> List String -> String -> String
+export alias DeclarationRenderer = FlagKind -> String -> String -> List String -> String -> String
 flagify :: String -> String
 export flagify = ifElse(
   pipe(
@@ -40,13 +40,13 @@ _summarizeAliasesWithColor = (useColor, als) => pipe(
 )(als)
 _summarizeAliases = _summarizeAliasesWithColor(false)
 _flagBlockWithColor :: Boolean -> DeclarationRenderer
-_flagBlockWithColor = (useColor, kind, k, als, desc) => `${
+_flagBlockWithColor = (useColor, _, kind, k, als, desc) => `${
   (useColor ? IO.green : identity)(flagify(k))
 }${isEmpty(als) ? "" : " / " ++ _summarizeAliasesWithColor(useColor, als)}
   ${(useColor ? Terminal.text.magenta : identity)(kind)}
   ${desc}`
 _flagMarkdownBlock :: DeclarationRenderer
-_flagMarkdownBlock = (kind, k, als, desc) => "`"
+_flagMarkdownBlock = (rawKind, kind, k, als, desc) => "`"
     ++ flagify(k)
     ++ "`"
     ++ `${
@@ -59,19 +59,16 @@ _flagMarkdownBlock = (kind, k, als, desc) => "`"
           )(als)
     }
   *${kind}*
-  ${desc}`
+  ${desc}${rawKind == FStringRaw ? " (This value is parsed without sanitization.)" : ""}`
 printWithRenderer :: DeclarationRenderer -> List DeclaredFlag -> String
 export printWithRenderer = (render, x) => pipe(
   map(
     where {
       DeclaredFlag(FBoolean, k, als, desc) =>
-        render("boolean", k, als, desc)
+        render(FBoolean, "boolean", k, als, desc)
 
-      DeclaredFlag(FString, k, als, desc) =>
-        render("string", k, als, desc)
-
-      DeclaredFlag(FStringRaw, k, als, desc) =>
-        render("string", k, als, desc)
+      DeclaredFlag(xx, k, als, desc) =>
+        render(xx, "string", k, als, desc)
     },
   ),
   String.join("\n\n"),

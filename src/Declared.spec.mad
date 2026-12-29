@@ -17,6 +17,7 @@ import {
   UnexpectedFlag,
   Unparseable,
   flagBoolean,
+  flagRaw,
   flagString,
 } from "@/Declared/Flags"
 import {
@@ -38,6 +39,7 @@ PROGRAM_FLAGS = [
   flagString("template", ["t"], "where does the project template live?"),
   flagString("special", [], "this flag is special"),
   flagString("zipZapZop", [], "this flag is a camel"),
+  flagRaw("debug", ["d"], "this is a raw flag!")
 ]
 
 VALID_INPUTS = [
@@ -50,6 +52,8 @@ VALID_INPUTS = [
   "--git",
   "-i=curlies",
   "--zip-zap-zop=noice",
+  "--debug",
+  `"whatever 'you' need"`
 ]
 
 report(
@@ -81,6 +85,7 @@ report(
           FlagToggle("git", true),
           Flag("ignore", "curlies"),
           Flag("zipZapZop", "noice"),
+          Flag("debug", "whatever you need")
         ]
       ),
     ],
@@ -92,7 +97,7 @@ report(
 
 report(
   pipe(
-    parseWithLegend([]),
+    parseWithLegend(PROGRAM_FLAGS),
     check(PROGRAM_FLAGS),
   ),
   "check",
@@ -100,6 +105,10 @@ report(
     #[
       ["--name", "--git=yes", "--no-y"],
       { issues: [ExpectedString("name"), ExpectedBoolean("git"), UnexpectedFlag("y")], flags: [] },
+    ],
+    #[
+      ["--debug", `"whatever 'you' need"`],
+      { flags: [Flag("debug", "\"whatever 'you' need\"")], issues: [] }
     ],
     #[["hohohoho", "ho"], { issues: [Unparseable], flags: [] }],
     #[
@@ -173,6 +182,10 @@ report(
         "--zip-zap-zop",
         "  string",
         "  this flag is a camel",
+        "",
+        "--debug / -d",
+        "  string",
+        "  this is a raw flag!"
       ],
     ],
   ],
@@ -286,6 +299,10 @@ report(
         "`--zip-zap-zop`",
         "  *string*",
         "  this flag is a camel",
+        "",
+        "`--debug` / `-d`",
+        "  *string*",
+        "  this is a raw flag! (This value is parsed without sanitization.)"
       ],
     ],
   ],

@@ -102,15 +102,19 @@ export check = (declared, mParsed) => where (mParsed) {
 isRawFlag :: List DeclaredFlag -> String -> Boolean
 isRawFlag = (legend, k) => Log.env.flagString(
   `raw flag (${k})`,
-  !List.isEmpty(legend)
-  && List.any(
+  !List.isEmpty(legend) && List.any(
     where {
-      DeclaredFlag(kind, key, _, _) =>
-        key == Flags.flagSlug(k) && kind == FStringRaw
+      DeclaredFlag(kind, key, aliases, _) => do {
+        ll = Flags.flagSlug(k)
+        return (
+          key == ll || List.any(Fn.equals(ll), aliases)
+        ) && kind == FStringRaw
+      }
     },
     legend
   )
 )
+
 // in order to handle raw strings vs. friendly strings
 // we need to check via the legend
 parseWithLegend :: List DeclaredFlag -> List String -> Maybe (List Flag)

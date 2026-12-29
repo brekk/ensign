@@ -1,14 +1,23 @@
 {
-  "buildHash": "e284ee6faef185445158b138f45ef603",
+  "buildHash": "ba061460dca7e545c03fe57328e510e9",
   "jsApi": {
     "apiAliases": {
+       "Colorful a": "{ useColor :: Boolean }",
+       "Declaration": "DeclaredFlag",
+       "Declarations": "(List Declaration)",
+       "Friendly a": "(Helpful (Colorful a))",
+       "Helpful a": "{ showHelp :: Boolean }",
+       "Processor a": "(Friendly a -> Flag -> Stoppable (Friendly a))",
        "src/Declared.mad#ParsedValidation": "{ flags :: List Flag, issues :: List Invalid }",
        "src/Declared/Print.mad#DeclarationRenderer": "(String -> String -> List String -> String -> String)"
     },
     "apiInstances": [],
     "apiInterfaces": {},
     "apiNames": {
-       "helpWithColor": "Boolean -> List DeclaredFlag -> String",
+       "build": "Ensign { ...base, showHelp :: Boolean, useColor :: Boolean } -> ({ ...base, showHelp :: Boolean, useColor :: Boolean } -> Flag -> Stoppable { ...base, showHelp :: Boolean, useColor :: Boolean }) -> List String -> Either String { ...base, showHelp :: Boolean, useColor :: Boolean }",
+       "flagBoolean": "String -> List String -> String -> DeclaredFlag",
+       "flagString": "String -> List String -> String -> DeclaredFlag",
+       "helpWithColorAndPrefix": "Boolean -> String -> List DeclaredFlag -> String",
        "readArgs": "List DeclaredFlag -> List String -> Either String (List Flag)",
        "src/Declared.mad#_validator": "(String -> Maybe #[FlagKind, a, String]) -> { flags :: List Flag, issues :: List Invalid } -> Flag -> { flags :: List Flag, issues :: List Invalid }",
        "src/Declared.mad#check": "List DeclaredFlag -> Maybe (List Flag) -> { flags :: List Flag, issues :: List Invalid }",
@@ -34,9 +43,19 @@
        "src/Flags.mad#on": "String -> Flag",
        "src/Flags.mad#parseFlags": "List String -> Maybe (List Flag)",
        "src/Flags.mad#preParseFlags": "List String -> List (List String)",
-       "src/Log.mad#env": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j, Show k, Show l) => { detail :: String -> f -> f, detailStack :: String -> e -> e, detailStackDebug :: String -> d -> d, ensign :: String -> l -> l, error :: String -> c -> c, flag :: String -> k -> k, flagBoolean :: String -> i -> i, flagParse :: String -> j -> j, flagStack :: String -> g -> g, flagString :: String -> h -> h, tag :: String -> b -> b, validate :: String -> a -> a }",
-       "src/Log.mad#tags": "{ detail :: Tag, detailStack :: Tag, detailStackDebug :: Tag, ensign :: Tag, error :: Tag, flag :: Tag, flagBoolean :: Tag, flagParse :: Tag, flagStack :: Tag, flagString :: Tag, tag :: Tag, validate :: Tag }",
-       "src/Log.mad#tapped": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j, Show k, Show l) => { detail :: String -> (m -> f) -> m -> m, detailStack :: String -> (n -> e) -> n -> n, detailStackDebug :: String -> (o -> d) -> o -> o, ensign :: String -> (p -> l) -> p -> p, error :: String -> (q -> c) -> q -> q, flag :: String -> (r -> k) -> r -> r, flagBoolean :: String -> (s -> i) -> s -> s, flagParse :: String -> (t -> j) -> t -> t, flagStack :: String -> (u -> g) -> u -> u, flagString :: String -> (v -> h) -> v -> v, tag :: String -> (w -> b) -> w -> w, validate :: String -> (x -> a) -> x -> x }",
+       "src/Log.mad#env": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j) => { ensign :: String -> j -> j, error :: String -> c -> c, flag :: String -> i -> i, flagBoolean :: String -> g -> g, flagParse :: String -> h -> h, flagString :: String -> f -> f, processing :: String -> d -> d, state :: String -> e -> e, tag :: String -> b -> b, validate :: String -> a -> a }",
+       "src/Log.mad#jsonEnsign": "Json a => String -> a -> a",
+       "src/Log.mad#jsonError": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlag": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlagBoolean": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlagParse": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlagString": "Json a => String -> a -> a",
+       "src/Log.mad#jsonProcessing": "Json a => String -> a -> a",
+       "src/Log.mad#jsonState": "Json a => String -> a -> a",
+       "src/Log.mad#jsonTag": "Json a => String -> a -> a",
+       "src/Log.mad#jsonValidate": "Json a => String -> a -> a",
+       "src/Log.mad#tags": "{ ensign :: Tag, error :: Tag, flag :: Tag, flagBoolean :: Tag, flagParse :: Tag, flagString :: Tag, processing :: Tag, state :: Tag, tag :: Tag, validate :: Tag }",
+       "src/Log.mad#tapped": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j) => { ensign :: String -> (k -> j) -> k -> k, error :: String -> (l -> c) -> l -> l, flag :: String -> (m -> i) -> m -> m, flagBoolean :: String -> (n -> g) -> n -> n, flagParse :: String -> (o -> h) -> o -> o, flagString :: String -> (p -> f) -> p -> p, processing :: String -> (q -> d) -> q -> q, state :: String -> (r -> e) -> r -> r, tag :: String -> (s -> b) -> s -> s, validate :: String -> (t -> a) -> t -> t }",
        "src/String.mad#_translate": "Boolean -> String -> String",
        "src/String.mad#camelToFlag": "String -> String",
        "src/String.mad#camelToKebab": "String -> String",
@@ -49,6 +68,7 @@
        "src/String.mad#stripQuotes": "String -> String"
     },
     "apiTypes": {
+       "Ensign a": ["Ensign String String Declarations a"],
        "src/Declared/Flags.mad#DeclaredFlag": [
            "DeclaredFlag FlagKind String (List String) String"
        ],
@@ -68,13 +88,22 @@
   },
   "llvmApi": {
     "apiAliases": {
+       "Colorful a": "{ useColor :: Boolean }",
+       "Declaration": "DeclaredFlag",
+       "Declarations": "(List Declaration)",
+       "Friendly a": "(Helpful (Colorful a))",
+       "Helpful a": "{ showHelp :: Boolean }",
+       "Processor a": "(Friendly a -> Flag -> Stoppable (Friendly a))",
        "src/Declared.mad#ParsedValidation": "{ flags :: List Flag, issues :: List Invalid }",
        "src/Declared/Print.mad#DeclarationRenderer": "(String -> String -> List String -> String -> String)"
     },
     "apiInstances": [],
     "apiInterfaces": {},
     "apiNames": {
-       "helpWithColor": "Boolean -> List DeclaredFlag -> String",
+       "build": "Ensign { ...base, showHelp :: Boolean, useColor :: Boolean } -> ({ ...base, showHelp :: Boolean, useColor :: Boolean } -> Flag -> Stoppable { ...base, showHelp :: Boolean, useColor :: Boolean }) -> List String -> Either String { ...base, showHelp :: Boolean, useColor :: Boolean }",
+       "flagBoolean": "String -> List String -> String -> DeclaredFlag",
+       "flagString": "String -> List String -> String -> DeclaredFlag",
+       "helpWithColorAndPrefix": "Boolean -> String -> List DeclaredFlag -> String",
        "readArgs": "List DeclaredFlag -> List String -> Either String (List Flag)",
        "src/Declared.mad#_validator": "(String -> Maybe #[FlagKind, a, String]) -> { flags :: List Flag, issues :: List Invalid } -> Flag -> { flags :: List Flag, issues :: List Invalid }",
        "src/Declared.mad#check": "List DeclaredFlag -> Maybe (List Flag) -> { flags :: List Flag, issues :: List Invalid }",
@@ -100,9 +129,19 @@
        "src/Flags.mad#on": "String -> Flag",
        "src/Flags.mad#parseFlags": "List String -> Maybe (List Flag)",
        "src/Flags.mad#preParseFlags": "List String -> List (List String)",
-       "src/Log.mad#env": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j, Show k, Show l) => { detail :: String -> f -> f, detailStack :: String -> e -> e, detailStackDebug :: String -> d -> d, ensign :: String -> l -> l, error :: String -> c -> c, flag :: String -> k -> k, flagBoolean :: String -> i -> i, flagParse :: String -> j -> j, flagStack :: String -> g -> g, flagString :: String -> h -> h, tag :: String -> b -> b, validate :: String -> a -> a }",
-       "src/Log.mad#tags": "{ detail :: Tag, detailStack :: Tag, detailStackDebug :: Tag, ensign :: Tag, error :: Tag, flag :: Tag, flagBoolean :: Tag, flagParse :: Tag, flagStack :: Tag, flagString :: Tag, tag :: Tag, validate :: Tag }",
-       "src/Log.mad#tapped": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j, Show k, Show l) => { detail :: String -> (m -> f) -> m -> m, detailStack :: String -> (n -> e) -> n -> n, detailStackDebug :: String -> (o -> d) -> o -> o, ensign :: String -> (p -> l) -> p -> p, error :: String -> (q -> c) -> q -> q, flag :: String -> (r -> k) -> r -> r, flagBoolean :: String -> (s -> i) -> s -> s, flagParse :: String -> (t -> j) -> t -> t, flagStack :: String -> (u -> g) -> u -> u, flagString :: String -> (v -> h) -> v -> v, tag :: String -> (w -> b) -> w -> w, validate :: String -> (x -> a) -> x -> x }",
+       "src/Log.mad#env": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j) => { ensign :: String -> j -> j, error :: String -> c -> c, flag :: String -> i -> i, flagBoolean :: String -> g -> g, flagParse :: String -> h -> h, flagString :: String -> f -> f, processing :: String -> d -> d, state :: String -> e -> e, tag :: String -> b -> b, validate :: String -> a -> a }",
+       "src/Log.mad#jsonEnsign": "Json a => String -> a -> a",
+       "src/Log.mad#jsonError": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlag": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlagBoolean": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlagParse": "Json a => String -> a -> a",
+       "src/Log.mad#jsonFlagString": "Json a => String -> a -> a",
+       "src/Log.mad#jsonProcessing": "Json a => String -> a -> a",
+       "src/Log.mad#jsonState": "Json a => String -> a -> a",
+       "src/Log.mad#jsonTag": "Json a => String -> a -> a",
+       "src/Log.mad#jsonValidate": "Json a => String -> a -> a",
+       "src/Log.mad#tags": "{ ensign :: Tag, error :: Tag, flag :: Tag, flagBoolean :: Tag, flagParse :: Tag, flagString :: Tag, processing :: Tag, state :: Tag, tag :: Tag, validate :: Tag }",
+       "src/Log.mad#tapped": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j) => { ensign :: String -> (k -> j) -> k -> k, error :: String -> (l -> c) -> l -> l, flag :: String -> (m -> i) -> m -> m, flagBoolean :: String -> (n -> g) -> n -> n, flagParse :: String -> (o -> h) -> o -> o, flagString :: String -> (p -> f) -> p -> p, processing :: String -> (q -> d) -> q -> q, state :: String -> (r -> e) -> r -> r, tag :: String -> (s -> b) -> s -> s, validate :: String -> (t -> a) -> t -> t }",
        "src/String.mad#_translate": "Boolean -> String -> String",
        "src/String.mad#camelToFlag": "String -> String",
        "src/String.mad#camelToKebab": "String -> String",
@@ -115,6 +154,7 @@
        "src/String.mad#stripQuotes": "String -> String"
     },
     "apiTypes": {
+       "Ensign a": ["Ensign String String Declarations a"],
        "src/Declared/Flags.mad#DeclaredFlag": [
            "DeclaredFlag FlagKind String (List String) String"
        ],

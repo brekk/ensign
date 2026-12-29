@@ -94,3 +94,6 @@ export build = (ens, processor, args) => where (ens) {
     processBuild(prog, desc, flags)
   )(args)
 }
+
+export flagBoolean = DFlag.flagBoolean
+export flagString = DFlag.flagString

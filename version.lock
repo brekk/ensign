@@ -1,5 +1,5 @@
 {
-  "buildHash": "ba061460dca7e545c03fe57328e510e9",
+  "buildHash": "a0733d3fe6157ce8241e2490b62403e5",
   "jsApi": {
     "apiAliases": {
        "Colorful a": "{ useColor :: Boolean }",
@@ -172,5 +172,5 @@
        ]
     }
   },
-  "versionHash": "16ca86d84ef880b92a6711fc5f3f0164"
+  "versionHash": "43add688be9322622f6e1aca2873b400"
 }

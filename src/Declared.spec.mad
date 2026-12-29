@@ -5,7 +5,12 @@ import { join, lines, split, trim } from "String"
 
 import { caseN3, report } from "Study"
 
-import { _validator, check, validate } from "@/Declared"
+import {
+  _validator,
+  check,
+  parseWithLegend,
+  validate,
+} from "@/Declared"
 import {
   ExpectedBoolean,
   ExpectedString,
@@ -20,9 +25,7 @@ import {
   printLegendWithColor,
   printMarkdownLegend,
 } from "@/Declared/Print"
-import { Flag, FlagToggle, InvalidFlag, parseFlags } from "@/Flags"
-
-
+import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
 
 PROGRAM_FLAGS = [
   flagBoolean("aliases", ["a"], "aliases to use"),
@@ -62,22 +65,24 @@ report(
 
 report(
   pipe(
-    parseFlags,
+    parseWithLegend([]),
     validate(PROGRAM_FLAGS),
   ),
   "validate",
   [
     #[
       VALID_INPUTS,
-      Right([
-        Flag("name", "dynne"),
-        Flag("description", "works for doctor dischord"),
-        Flag("repo", "brekk/dynne"),
-        FlagToggle("log", false),
-        FlagToggle("git", true),
-        Flag("ignore", "curlies"),
-        Flag("zipZapZop", "noice"),
-      ]),
+      Right(
+        [
+          Flag("name", "dynne"),
+          Flag("description", "works for doctor dischord"),
+          Flag("repo", "brekk/dynne"),
+          FlagToggle("log", false),
+          FlagToggle("git", true),
+          Flag("ignore", "curlies"),
+          Flag("zipZapZop", "noice"),
+        ]
+      ),
     ],
     #[["--name"], Left([ExpectedString("name")])],
     #[["--git=yes"], Left([ExpectedBoolean("git")])],
@@ -87,7 +92,7 @@ report(
 
 report(
   pipe(
-    parseFlags,
+    parseWithLegend([]),
     check(PROGRAM_FLAGS),
   ),
   "check",
@@ -105,7 +110,7 @@ report(
 )
 report(
   pipe(
-    parseFlags,
+    parseWithLegend([]),
     check(PROGRAM_FLAGS),
     .issues,
     printIssues,
@@ -231,7 +236,6 @@ report(
     ],
   ],
 )
-
 
 report(
   pipe(

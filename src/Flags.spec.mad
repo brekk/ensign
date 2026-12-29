@@ -2,6 +2,8 @@ import { Just, Nothing } from "Maybe"
 
 import { caseN2, caseN3, report } from "Study"
 
+import { parseWithLegend } from "@/Declared"
+import DFlags from "@/Declared/Flags"
 import {
   Flag,
   FlagToggle,
@@ -15,10 +17,7 @@ import {
   isShortFlag,
   off,
   on,
-  parseFlags,
 } from "@/Flags"
-
-
 
 report(allAreFlags, "allAreFlags", [#[[], true]])
 
@@ -67,11 +66,9 @@ report(
   ],
 )
 
-
 report(flagSlug, "flagSlug", [#["--dope", "dope"], #["--no-doy", "doy"], #["-h", "h"], #["x", "x"]])
 
-flagTest = report(parseFlags)
-
+flagTest = report(parseWithLegend([]))
 flagTest("parseFlags - toggle case", [#[["--flag"], Just([FlagToggle("flag", true)])]])
 
 flagTest(
@@ -81,17 +78,19 @@ flagTest(
     #[["--no-flag"], Just([FlagToggle("flag", false)])],
     #[
       ["-a", "alpha", "-b", "-cde", "--no-dope", "--cool", "information", "--shit=yes", "-d=30"],
-      Just([
-        Flag("a", "alpha"),
-        on("b"),
-        on("c"),
-        on("d"),
-        on("e"),
-        off("dope"),
-        Flag("cool", "information"),
-        Flag("shit", "yes"),
-        Flag("d", "30"),
-      ]),
+      Just(
+        [
+          Flag("a", "alpha"),
+          on("b"),
+          on("c"),
+          on("d"),
+          on("e"),
+          off("dope"),
+          Flag("cool", "information"),
+          Flag("shit", "yes"),
+          Flag("d", "30"),
+        ]
+      ),
     ],
     #[
       [
@@ -108,18 +107,20 @@ flagTest(
         "--final",
         "--no-final-final",
       ],
-      Just([
-        Flag("from", "2020"),
-        Flag("to", "2026"),
-        on("v"),
-        on("a"),
-        on("b"),
-        on("c"),
-        Flag("hey", "there"),
-        Flag("what", "up"),
-        on("final"),
-        off("final-final"),
-      ]),
+      Just(
+        [
+          Flag("from", "2020"),
+          Flag("to", "2026"),
+          on("v"),
+          on("a"),
+          on("b"),
+          on("c"),
+          Flag("hey", "there"),
+          Flag("what", "up"),
+          on("final"),
+          off("final-final"),
+        ]
+      ),
     ],
     #[
       ["--one", "one", "--two", "two", "--three", "three", "--no-four"],
@@ -145,22 +146,24 @@ flagTest(
         "--if",
         "can",
       ],
-      Just([
-        Flag("every", "second"),
-        on("a"),
-        on("b"),
-        on("c"),
-        off("good"),
-        off("magic"),
-        on("terrible"),
-        on("rotten"),
-        Flag("shitty", "day"),
-        Flag("whatever", "whatever"),
-        Flag("who", "cares"),
-        Flag("bad", "bad"),
-        off("can"),
-        Flag("if", "can"),
-      ]),
+      Just(
+        [
+          Flag("every", "second"),
+          on("a"),
+          on("b"),
+          on("c"),
+          off("good"),
+          off("magic"),
+          on("terrible"),
+          on("rotten"),
+          Flag("shitty", "day"),
+          Flag("whatever", "whatever"),
+          Flag("who", "cares"),
+          Flag("bad", "bad"),
+          off("can"),
+          Flag("if", "can"),
+        ]
+      ),
     ],
   ],
 )
@@ -168,16 +171,24 @@ flagTest(
 flagTest("parseFlags - string case", [#[["--flag", "value"], Just([Flag("flag", "value")])]])
 
 report(
-  parseFlags,
+  parseWithLegend([DFlags.flagRaw("raw", [], "this is a raw flag")]),
   "parseFlags - strings with quotes",
   [
     #[["--flag='nice cool hooray'"], Just([Flag("flag", "nice cool hooray")])],
     #[[`--info="this is a whole sentence"`], Just([Flag("info", "this is a whole sentence")])],
+    #[
+      [`--raw="this is a whole sentence with 'interior' quotes"`],
+      Just([Flag("raw", `"this is a whole sentence with 'interior' quotes"`)])
+    ],
+    #[
+      ["--raw", "this is a whole sentence with 'interior' quotes"],
+      Just([Flag("raw", "this is a whole sentence with 'interior' quotes")])
+    ],
   ],
 )
 
 report(
-  parseFlags,
+  parseWithLegend([]),
   "parseFlags - boolean sequence",
   [
     #[
@@ -192,7 +203,7 @@ report(
 )
 
 report(
-  parseFlags,
+  parseWithLegend([]),
   "parseFlags - lots of non flags",
   [#[["a", "b", "c", "d"], Nothing], #[["--a", "b", "c", "-d"], Nothing]],
 )

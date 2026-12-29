@@ -9,8 +9,6 @@ import String from "String"
 import Log from "@/Log"
 import _String from "@/String"
 
-
-
 export type Flag = FlagToggle(String, Boolean) | Flag(String, String) | InvalidFlag
 
 on :: String -> Flag
@@ -57,15 +55,14 @@ export _splitJointFlags = Fn.ifElse(
 )
 
 parseBooleanFlag :: String -> Flag
-parseBooleanFlag = (str) => pipe(
+export parseBooleanFlag = (str) => pipe(
   Fn.complement(isNegatedFlag),
   FlagToggle(flagSlug(str)),
 )(str)
 
-
 preParseFlags :: List String -> List (List String)
 export preParseFlags = (xs) => {
-  helper = (fixed, input) => where(#[List.last(fixed), input]) {
+  helper = (fixed, input) => where (#[List.last(fixed), input]) {
     #[_, []] =>
       fixed
 
@@ -92,41 +89,6 @@ export preParseFlags = (xs) => {
         helper([...fixed, a], z)
       }
   }
-  // Log.env.flagParse("hey", xs)
   ys = map(_splitJointFlags, xs)
-  // Log.env.flagParse("post split", ys)
   return helper([], ys)
 }
-
-parseFlags :: List String -> Maybe (List Flag)
-export parseFlags = (xs) => pipe(
-  preParseFlags,
-  chain(
-    (x) => {
-      len = List.length(x)
-      return if (len == 1 || len > 2) {
-        map(
-          pipe(
-            parseBooleanFlag,
-            Just,
-          ),
-          x,
-        )
-      } else {
-        where(x) {
-          [k, v] =>
-            if (isFlag(k)) {
-              [Just(Flag(flagSlug(k), _String.stripQuotes(v)))]
-            } else {
-              [Nothing]
-            }
-
-          _ =>
-            [Nothing]
-        }
-      }
-    },
-  ),
-  map(fromMaybe(InvalidFlag)),
-  Fn.ifElse(List.any(Fn.equals(InvalidFlag)), (_) => Nothing, Just),
-)(xs)

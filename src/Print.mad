@@ -3,8 +3,6 @@ import Term from "Terminal"
 
 import Print from "@/Declared/Print"
 
-
-
 ENTITIES = { LEFT_ROUND: "", RIGHT_ROUND: "", LEFT_SHARP: "◄", RIGHT_SHARP: "►" }
 _bookends = (ab, ba, a, z, m) => ab(a) ++ ba(m) ++ ab(z)
 magicblack = _bookends(
@@ -17,10 +15,10 @@ export rounded = (useColor, x) => useColor
 export renderHelpWithStyle = (style, { preface, useColor, name, description }, flags) => {
   fn = (useColor ? Print.printLegendWithColor : Print.printLegend)
   return (String.isEmpty(preface) ? "" : preface ++ "\n")
-    ++ style(useColor, name)
-    ++ "\n"
-    ++ description
-    ++ "\n"
-    ++ fn(flags)
+  ++ style(useColor, name)
+  ++ "\n"
+  ++ description
+  ++ "\n"
+  ++ fn(flags)
 }
 export renderRoundedHelp = renderHelpWithStyle(rounded)

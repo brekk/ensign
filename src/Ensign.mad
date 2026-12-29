@@ -21,7 +21,7 @@ import Log from "@/Log"
 readArgs :: List DeclaredFlag -> List String -> Either String (List Flag)
 export readArgs = (legend, raw) => pipe(
   Log.env.flag("Raw flags"),
-  Flags.parseFlags,
+  Declared.parseWithLegend(legend),
   Log.env.flagParse("Parsed flags"),
   Declared.validate(legend),
   Log.env.flagParse("validation"),

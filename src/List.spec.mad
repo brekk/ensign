@@ -4,8 +4,6 @@ import { caseN2, report } from "Study"
 
 import { dropEq, without } from "@/List"
 
-
-
 report(
   caseN2(dropEq),
   "dropEq",

@@ -16,8 +16,6 @@ import {
 import { FBoolean, FString } from "@/Declared/Flags"
 import { camelToKebab } from "@/String"
 
-
-
 export alias DeclarationRenderer = String -> String -> List String -> String -> String
 flagify :: String -> String
 export flagify = ifElse(

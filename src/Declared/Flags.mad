@@ -1,12 +1,22 @@
-export type FlagKind = FString | FBoolean
+export type FlagKind = FStringRaw | FString | FBoolean
 
-// kind, key, aliases, description
-export type DeclaredFlag = DeclaredFlag(FlagKind, String, List String, String)
+export type DeclaredFlag
+  = DeclaredFlag(
+  // kind
+  FlagKind,
+  // key
+  String,
+  // aliases
+  List String,
+  // description
+  String)
+
 export type Invalid
   = ExpectedBoolean(String)
   | ExpectedString(String)
   | UnexpectedFlag(String)
   | Unparseable
 
+export flagRaw = DeclaredFlag(FStringRaw)
 export flagString = DeclaredFlag(FString)
 export flagBoolean = DeclaredFlag(FBoolean)

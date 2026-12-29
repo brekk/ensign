@@ -1,9 +1,7 @@
 import { includes } from "List"
 
-
-
 dropEq :: Eq a => a -> List a -> List a
-export dropEq = (needle, haystack) => where(haystack) {
+export dropEq = (needle, haystack) => where (haystack) {
   [a, ...z] =>
     a == needle ? dropEq(needle, z) : [a, ...dropEq(needle, z)]
 
@@ -12,7 +10,7 @@ export dropEq = (needle, haystack) => where(haystack) {
 }
 
 without :: Eq a => List a -> List a -> List a
-export without = (needles, haystack) => where(haystack) {
+export without = (needles, haystack) => where (haystack) {
   [a, ...z] =>
     includes(a, needles) ? without(needles, z) : [a, ...without(needles, z)]
 

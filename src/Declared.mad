@@ -5,9 +5,10 @@ import type { DeclaredFlag, FlagKind, Invalid } from "@/Declared/Flags"
 import type { Flag } from "@/Flags"
 
 import { Left, Right } from "Either"
+import Fn from "Function"
 import { always, when } from "Function"
-import { append, find, includes, isEmpty, reduce } from "List"
-import { Just } from "Maybe"
+import List from "List"
+import { Just, Nothing, fromMaybe } from "Maybe"
 import String from "String"
 
 import {
@@ -16,29 +17,31 @@ import {
   ExpectedString,
   FBoolean,
   FString,
+  FStringRaw,
   UnexpectedFlag,
   Unparseable,
 } from "@/Declared/Flags"
+import Flags from "@/Flags"
 import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
-import { camelToKebab, hasCapitals } from "@/String"
-
-
+import Log from "@/Log"
+import _String from "@/String"
 
 export alias ParsedValidation = { flags :: List Flag, issues :: List Invalid }
 // constructors
 
-
-
 _validKeysFromDeclaration :: List DeclaredFlag -> List #[FlagKind, List String, String]
-_validKeysFromDeclaration = reduce(
-  (agg, x) => where(x) {
+_validKeysFromDeclaration = List.reduce(
+  (agg, x) => where (x) {
     DeclaredFlag(kind, key, aliases, _) =>
       do {
         allAliases = pipe(
-          append(key),
-          when(always(hasCapitals(key)), append(camelToKebab(key))),
+          List.append(key),
+          when(
+            always(_String.hasCapitals(key)),
+            List.append(_String.camelToKebab(key))
+          ),
         )(aliases)
-        return append(#[kind, allAliases, key], agg)
+        return List.append(#[kind, allAliases, key], agg)
       }
   },
   [],
@@ -46,9 +49,9 @@ _validKeysFromDeclaration = reduce(
 alias Agg = { flags :: List Flag, issues :: List Invalid }
 _validator :: (String -> Maybe #[FlagKind, a, String]) -> Agg -> Flag -> Agg
 export _validator = (lookup, agg, x) => {
-  addIssue = (i) => ({ flags: agg.flags, issues: append(i, agg.issues) })
-  addFlag = (f) => ({ issues: agg.issues, flags: append(f, agg.flags) })
-  return where(x) {
+  addIssue = (i) => ({ flags: agg.flags, issues: List.append(i, agg.issues) })
+  addFlag = (f) => ({ issues: agg.issues, flags: List.append(f, agg.flags) })
+  return where (x) {
     Flag(key, value) =>
       pipe(
         lookup,
@@ -72,26 +75,87 @@ export _validator = (lookup, agg, x) => {
             addIssue(UnexpectedFlag(key))
         },
       )(key)
-
     // never happens in practice
     InvalidFlag =>
       addIssue(Unparseable)
   }
 }
 check :: List DeclaredFlag -> Maybe (List Flag) -> ParsedValidation
-export check = (declared, mParsed) => where(mParsed) {
+export check = (declared, mParsed) => where (mParsed) {
   Just(parsed) =>
     do {
       vkeys = _validKeysFromDeclaration(declared)
-      lookup = (key) => find(where { #[_, keys, _] => includes(key, keys) }, vkeys)
-      return reduce(_validator(lookup), { flags: [], issues: [] }, parsed)
+      lookup = (key) => List.find(
+        where {
+          #[_, keys, _] => List.includes(key, keys)
+        },
+        vkeys
+      )
+      return List.reduce(_validator(lookup), { flags: [], issues: [] }, parsed)
     }
 
   _ =>
     { issues: [Unparseable], flags: [] }
 }
+
+isRawFlag :: List DeclaredFlag -> String -> Boolean
+isRawFlag = (legend, k) => Log.env.flagString(
+  `raw flag (${k})`,
+  !List.isEmpty(legend)
+  && List.any(
+    where {
+      DeclaredFlag(kind, key, _, _) =>
+        key == Flags.flagSlug(k) && kind == FStringRaw
+    },
+    legend
+  )
+)
+// in order to handle raw strings vs. friendly strings
+// we need to check via the legend
+parseWithLegend :: List DeclaredFlag -> List String -> Maybe (List Flag)
+export parseWithLegend = (legend, xs) => pipe(
+  Flags.preParseFlags,
+  chain(
+    (x) => {
+      len = List.length(x)
+      return if (len == 1 || len > 2) {
+        map(
+          pipe(
+            Flags.parseBooleanFlag,
+            Just,
+          ),
+          x,
+        )
+      } else {
+        where (x) {
+          [k, v] =>
+            if (Flags.isFlag(k)) {
+              [
+                Just(
+                  Flag(
+                    Flags.flagSlug(k),
+                    isRawFlag(legend, k)
+                      ? v
+                      : _String.stripQuotes(v)
+                  )
+                )
+              ]
+            } else {
+              [Nothing]
+            }
+
+          _ =>
+            [Nothing]
+        }
+      }
+    },
+  ),
+  map(fromMaybe(InvalidFlag)),
+  Fn.ifElse(List.any(Fn.equals(InvalidFlag)), (_) => Nothing, Just),
+)(xs)
+
 validate :: List DeclaredFlag -> Maybe (List Flag) -> Either (List Invalid) (List Flag)
 export validate = (declared, parsed) => pipe(
   check(declared),
-  (raw) => isEmpty(raw.issues) ? Right(raw.flags) : Left(raw.issues),
+  (raw) => List.isEmpty(raw.issues) ? Right(raw.flags) : Left(raw.issues),
 )(parsed)

@@ -23,6 +23,7 @@ PIZZA_FLAGS = [
   flagString("cheese", ["c"], "What cheese should we use?"),
   flagString("topping", ["t"], "What topping(s) do you want?"),
   flagString("size", ["s"], "What size pizza should this be?"),
+  flagString("debug", ["d"], "Debug string checker!"),
 ]
 // Friendly means it has to have `showHelp` and `useColor` boolean fields
 alias PizzaOrder = Friendly {
@@ -32,6 +33,7 @@ alias PizzaOrder = Friendly {
   name :: Maybe String,
   size :: Maybe Integer,
   toppings :: List String,
+  debug :: String
 }
 INITIAL_STATE :: PizzaOrder
 INITIAL_STATE = {
@@ -43,6 +45,7 @@ INITIAL_STATE = {
   toppings: [],
   useColor: true,
   size: Just(3),
+  debug: ""
 }
 captureTheFlag :: PizzaOrder -> Flag -> Stoppable PizzaOrder
 captureTheFlag = (state, flag) => where (flag) {
@@ -58,6 +61,8 @@ captureTheFlag = (state, flag) => where (flag) {
         { ...state, toppings: [...state.toppings, v] }
       } else if (k == "size") {
         { ...state, size: scan(v) }
+      } else if (k == "debug") {
+        IO.pTrace("debug string!", { ...state, debug: v })
       } else {
         state
       }

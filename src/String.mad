@@ -5,8 +5,6 @@ import Ortho from "orthography"
 import { Fusion } from "orthography/Joiners"
 import { Fission, splitCapitals } from "orthography/Splitters"
 
-
-
 // TODO: remove when Orthography adds this
 splitLowerCapitals = (d, xs) => pipe(
   splitCapitals(d),

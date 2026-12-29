@@ -4,8 +4,6 @@ import Study from "Study"
 
 import { renderHelpWithStyle, renderRoundedHelp, rounded } from "@/Print"
 
-
-
 stripAnsi = String.replace("\\u001b\\[[0-9;]*m", "")
 Study.report(
   pipe(

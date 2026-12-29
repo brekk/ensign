@@ -1,5 +1,5 @@
 {
-  "buildHash": "a0733d3fe6157ce8241e2490b62403e5",
+  "buildHash": "9a993e8cbaa02eb31f3f79ddc7ef8135",
   "jsApi": {
     "apiAliases": {
        "Colorful a": "{ useColor :: Boolean }",
@@ -15,15 +15,22 @@
     "apiInterfaces": {},
     "apiNames": {
        "build": "Ensign { ...base, showHelp :: Boolean, useColor :: Boolean } -> ({ ...base, showHelp :: Boolean, useColor :: Boolean } -> Flag -> Stoppable { ...base, showHelp :: Boolean, useColor :: Boolean }) -> List String -> Either String { ...base, showHelp :: Boolean, useColor :: Boolean }",
+       "description": "Ensign a -> String",
        "flagBoolean": "String -> List String -> String -> DeclaredFlag",
+       "flagRaw": "String -> List String -> String -> DeclaredFlag",
        "flagString": "String -> List String -> String -> DeclaredFlag",
+       "flags": "Ensign a -> List DeclaredFlag",
        "helpWithColorAndPrefix": "Boolean -> String -> List DeclaredFlag -> String",
+       "program": "Ensign a -> String",
        "readArgs": "List DeclaredFlag -> List String -> Either String (List Flag)",
        "src/Declared.mad#_validator": "(String -> Maybe #[FlagKind, a, String]) -> { flags :: List Flag, issues :: List Invalid } -> Flag -> { flags :: List Flag, issues :: List Invalid }",
        "src/Declared.mad#check": "List DeclaredFlag -> Maybe (List Flag) -> { flags :: List Flag, issues :: List Invalid }",
+       "src/Declared.mad#parseWithLegend": "List DeclaredFlag -> List String -> Maybe (List Flag)",
        "src/Declared.mad#validate": "List DeclaredFlag -> Maybe (List Flag) -> Either (List Invalid) (List Flag)",
        "src/Declared/Flags.mad#flagBoolean": "String -> List String -> String -> DeclaredFlag",
+       "src/Declared/Flags.mad#flagRaw": "String -> List String -> String -> DeclaredFlag",
        "src/Declared/Flags.mad#flagString": "String -> List String -> String -> DeclaredFlag",
+       "src/Declared/Flags.mad#isStringFlag": "FlagKind -> Boolean",
        "src/Declared/Print.mad#flagify": "String -> String",
        "src/Declared/Print.mad#printIssues": "List Invalid -> String",
        "src/Declared/Print.mad#printLegend": "List DeclaredFlag -> String",
@@ -41,7 +48,7 @@
        "src/Flags.mad#noneAreFlags": "List String -> Boolean",
        "src/Flags.mad#off": "String -> Flag",
        "src/Flags.mad#on": "String -> Flag",
-       "src/Flags.mad#parseFlags": "List String -> Maybe (List Flag)",
+       "src/Flags.mad#parseBooleanFlag": "String -> Flag",
        "src/Flags.mad#preParseFlags": "List String -> List (List String)",
        "src/Log.mad#env": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j) => { ensign :: String -> j -> j, error :: String -> c -> c, flag :: String -> i -> i, flagBoolean :: String -> g -> g, flagParse :: String -> h -> h, flagString :: String -> f -> f, processing :: String -> d -> d, state :: String -> e -> e, tag :: String -> b -> b, validate :: String -> a -> a }",
        "src/Log.mad#jsonEnsign": "Json a => String -> a -> a",
@@ -65,14 +72,15 @@
        "src/String.mad#kebabToCamel": "String -> String",
        "src/String.mad#lowerKebab": "Pair",
        "src/String.mad#splitLowerKebab": "Fission",
-       "src/String.mad#stripQuotes": "String -> String"
+       "src/String.mad#stripQuotes": "String -> String",
+       "state": "Ensign a -> a"
     },
     "apiTypes": {
        "Ensign a": ["Ensign String String Declarations a"],
        "src/Declared/Flags.mad#DeclaredFlag": [
            "DeclaredFlag FlagKind String (List String) String"
        ],
-       "src/Declared/Flags.mad#FlagKind": ["FString", "FBoolean"],
+       "src/Declared/Flags.mad#FlagKind": ["FStringRaw", "FString", "FBoolean"],
        "src/Declared/Flags.mad#Invalid": [
            "ExpectedBoolean String",
            "ExpectedString String",
@@ -101,15 +109,22 @@
     "apiInterfaces": {},
     "apiNames": {
        "build": "Ensign { ...base, showHelp :: Boolean, useColor :: Boolean } -> ({ ...base, showHelp :: Boolean, useColor :: Boolean } -> Flag -> Stoppable { ...base, showHelp :: Boolean, useColor :: Boolean }) -> List String -> Either String { ...base, showHelp :: Boolean, useColor :: Boolean }",
+       "description": "Ensign a -> String",
        "flagBoolean": "String -> List String -> String -> DeclaredFlag",
+       "flagRaw": "String -> List String -> String -> DeclaredFlag",
        "flagString": "String -> List String -> String -> DeclaredFlag",
+       "flags": "Ensign a -> List DeclaredFlag",
        "helpWithColorAndPrefix": "Boolean -> String -> List DeclaredFlag -> String",
+       "program": "Ensign a -> String",
        "readArgs": "List DeclaredFlag -> List String -> Either String (List Flag)",
        "src/Declared.mad#_validator": "(String -> Maybe #[FlagKind, a, String]) -> { flags :: List Flag, issues :: List Invalid } -> Flag -> { flags :: List Flag, issues :: List Invalid }",
        "src/Declared.mad#check": "List DeclaredFlag -> Maybe (List Flag) -> { flags :: List Flag, issues :: List Invalid }",
+       "src/Declared.mad#parseWithLegend": "List DeclaredFlag -> List String -> Maybe (List Flag)",
        "src/Declared.mad#validate": "List DeclaredFlag -> Maybe (List Flag) -> Either (List Invalid) (List Flag)",
        "src/Declared/Flags.mad#flagBoolean": "String -> List String -> String -> DeclaredFlag",
+       "src/Declared/Flags.mad#flagRaw": "String -> List String -> String -> DeclaredFlag",
        "src/Declared/Flags.mad#flagString": "String -> List String -> String -> DeclaredFlag",
+       "src/Declared/Flags.mad#isStringFlag": "FlagKind -> Boolean",
        "src/Declared/Print.mad#flagify": "String -> String",
        "src/Declared/Print.mad#printIssues": "List Invalid -> String",
        "src/Declared/Print.mad#printLegend": "List DeclaredFlag -> String",
@@ -127,7 +142,7 @@
        "src/Flags.mad#noneAreFlags": "List String -> Boolean",
        "src/Flags.mad#off": "String -> Flag",
        "src/Flags.mad#on": "String -> Flag",
-       "src/Flags.mad#parseFlags": "List String -> Maybe (List Flag)",
+       "src/Flags.mad#parseBooleanFlag": "String -> Flag",
        "src/Flags.mad#preParseFlags": "List String -> List (List String)",
        "src/Log.mad#env": "(Show a, Show b, Show c, Show d, Show e, Show f, Show g, Show h, Show i, Show j) => { ensign :: String -> j -> j, error :: String -> c -> c, flag :: String -> i -> i, flagBoolean :: String -> g -> g, flagParse :: String -> h -> h, flagString :: String -> f -> f, processing :: String -> d -> d, state :: String -> e -> e, tag :: String -> b -> b, validate :: String -> a -> a }",
        "src/Log.mad#jsonEnsign": "Json a => String -> a -> a",
@@ -151,14 +166,15 @@
        "src/String.mad#kebabToCamel": "String -> String",
        "src/String.mad#lowerKebab": "Pair",
        "src/String.mad#splitLowerKebab": "Fission",
-       "src/String.mad#stripQuotes": "String -> String"
+       "src/String.mad#stripQuotes": "String -> String",
+       "state": "Ensign a -> a"
     },
     "apiTypes": {
        "Ensign a": ["Ensign String String Declarations a"],
        "src/Declared/Flags.mad#DeclaredFlag": [
            "DeclaredFlag FlagKind String (List String) String"
        ],
-       "src/Declared/Flags.mad#FlagKind": ["FString", "FBoolean"],
+       "src/Declared/Flags.mad#FlagKind": ["FStringRaw", "FString", "FBoolean"],
        "src/Declared/Flags.mad#Invalid": [
            "ExpectedBoolean String",
            "ExpectedString String",
@@ -172,5 +188,5 @@
        ]
     }
   },
-  "versionHash": "43add688be9322622f6e1aca2873b400"
+  "versionHash": "e6c2da0449cf6babba20b55edf880c3d"
 }

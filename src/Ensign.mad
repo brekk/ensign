@@ -1,17 +1,22 @@
 import type { Either } from "Either"
 
+import type { Stoppable } from "origami/Foldable"
+
 import type { DeclaredFlag } from "@/Declared/Flags"
 import type { Flag } from "@/Flags"
 
 import Either from "Either"
+import { Left, Right } from "Either"
 import String from "String"
 
+import { foldUntil } from "origami/Foldable"
+import {} from "origami/List"
+
 import Declared from "@/Declared"
+import DFlag from "@/Declared/Flags"
 import Print from "@/Declared/Print"
 import Flags from "@/Flags"
 import Log from "@/Log"
-
-
 
 readArgs :: List DeclaredFlag -> List String -> Either String (List Flag)
 export readArgs = (legend, raw) => pipe(
@@ -22,7 +27,70 @@ export readArgs = (legend, raw) => pipe(
   Log.env.flagParse("validation"),
   Either.mapLeft(Print.printIssues),
 )(raw)
-export helpWithColor = (useColor, flags) => {
+
+export helpWithColorAndPrefix = (useColor, preface, flags) => {
   fn = useColor ? Print.printLegendWithColor : Print.printLegend
-  return fn(flags)
+  return preface ++ fn(flags)
+}
+
+export alias Helpful a = { ...a, showHelp :: Boolean }
+export alias Colorful a = { ...a, useColor :: Boolean }
+
+// use build if you need something friendly
+// to use build you need something friendly
+export alias Friendly a = Helpful (Colorful a)
+
+export alias Declaration = DFlag.DeclaredFlag
+export alias Declarations = List Declaration
+
+export type Ensign a
+  = Ensign(
+  // program
+  String,
+  // description
+  String,
+  // flags
+  Declarations,
+  // state
+  a)
+
+export alias Processor a = Friendly a -> Flag -> Stoppable (Friendly a)
+
+stateFromArgs :: Processor a -> Friendly a -> Declarations -> List String -> Either String (Friendly a)
+stateFromArgs = (processor, state, flags, args) => pipe(
+  readArgs(flags),
+  map(Log.env.flag("flags from args")),
+  map(foldUntil(processor, state)),
+  map(Log.env.state("state from flags")),
+)(args)
+
+processBuild :: String
+  -> String
+  -> Declarations
+  -> Either String (Friendly a)
+  -> Either String (Friendly a)
+processBuild = (prog, desc, flags, processed) => chain(
+  (x) => (
+    x.showHelp
+      ? Left(
+        helpWithColorAndPrefix(
+          x.useColor,
+          `${prog}
+${desc}
+`,
+          flags
+        )
+      )
+      : Right(x)
+  ),
+  processed
+)
+
+build :: Ensign a -> Processor a -> List String -> Either String (Friendly a)
+export build = (ens, processor, args) => where (ens) {
+  Ensign(prog, desc, flags, state) => pipe(
+    stateFromArgs(processor, state, flags),
+    map(Log.env.processing("processed state")),
+    processBuild(prog, desc, flags)
+  )(args)
 }

@@ -1,17 +1,19 @@
 import type { Maybe } from "Maybe"
 
+import type { Stoppable } from "origami/Foldable"
+
+import type { Friendly } from "@/Ensign"
 import type { Flag } from "@/Flags"
 
-import Either from "Either"
 import IO from "IO"
 import List from "List"
 import { Just, Nothing } from "Maybe"
 
+import { Continue, Stop } from "origami/Foldable"
+
 import { flagBoolean, flagString } from "@/Declared/Flags"
 import Ensign from "@/Ensign"
-import { Flag, FlagToggle } from "@/Flags"
-
-
+import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
 
 PIZZA_FLAGS = [
   flagBoolean("help", ["h"], "Display help text"),
@@ -22,10 +24,10 @@ PIZZA_FLAGS = [
   flagString("topping", ["t"], "What topping(s) do you want?"),
   flagString("size", ["s"], "What size pizza should this be?"),
 ]
-alias PizzaOrder = {
+// Friendly means it has to have `showHelp` and `useColor` boolean fields
+alias PizzaOrder = Friendly {
   base :: Maybe String,
   cheese :: Maybe String,
-  help :: Boolean,
   isGlutenFree :: Boolean,
   name :: Maybe String,
   size :: Maybe Integer,
@@ -33,77 +35,65 @@ alias PizzaOrder = {
 }
 INITIAL_STATE :: PizzaOrder
 INITIAL_STATE = {
-  help: false,
+  showHelp: false,
   name: Nothing,
   isGlutenFree: false,
   base: Just("red sauce"),
   cheese: Just("mozzarella"),
   toppings: [],
+  useColor: true,
   size: Just(3),
 }
-captureTheFlag :: PizzaOrder -> Flag -> #[Boolean, PizzaOrder]
-captureTheFlag = (state, flag) => where(flag) {
+captureTheFlag :: PizzaOrder -> Flag -> Stoppable PizzaOrder
+captureTheFlag = (state, flag) => where (flag) {
   Flag(k, v) =>
-    if (k == "name") {
-      #[false, { ...state, name: Just(v) }]
-    } else if (k == "base") {
-      #[false, { ...state, base: Just(v) }]
-    } else if (k == "cheese") {
-      #[false, { ...state, base: Just(v) }]
-    } else if (k == "topping") {
-      #[false, { ...state, toppings: [...state.toppings, v] }]
-    } else if (k == "size") {
-      #[false, { ...state, size: scan(v) }]
-    } else {
-      #[false, state]
-    }
+    Continue(
+      if (k == "name") {
+        { ...state, name: Just(v) }
+      } else if (k == "base") {
+        { ...state, base: Just(v) }
+      } else if (k == "cheese") {
+        { ...state, base: Just(v) }
+      } else if (k == "topping") {
+        { ...state, toppings: [...state.toppings, v] }
+      } else if (k == "size") {
+        { ...state, size: scan(v) }
+      } else {
+        state
+      }
+    )
 
   FlagToggle(k, v) =>
     if (k == "help") {
-      // exclusive / short-circuiting
-      #[true, { ...state, help: v }]
-    } else if (k == "gluten-free") {
-      #[false, { ...state, isGlutenFree: v }]
+      Stop({ ...state, showHelp: v })
     } else {
-      #[false, state]
-    }
-
-  _ =>
-    #[false, state]
-}
-processFlagState :: PizzaOrder
-  -> (PizzaOrder -> Flag -> #[Boolean, PizzaOrder])
-  -> List Flag
-  -> PizzaOrder
-processFlagState = (state, process, flags) => {
-  walker = (done, aggState, toProcess) => if (done) {
-    aggState
-  } else {
-    where(toProcess) {
-      [] =>
-        aggState
-
-      [a, ...z] =>
-        where(process(aggState, a)) {
-          #[stop, upState] =>
-            walker(stop, upState, z)
+      Continue(
+        if (k == "color") {
+          { ...state, useColor: v }
+        } else if (k == "gluten-free") {
+          { ...state, isGlutenFree: v }
+        } else {
+          state
         }
+      )
     }
-  }
-  return walker(false, state, flags)
+
+  InvalidFlag =>
+    Stop(state)
 }
+pizzaShop = Ensign.Ensign(
+  "pizza-shop",
+  "a program for ordering pizza",
+  PIZZA_FLAGS,
+  INITIAL_STATE,
+)
+
 main = (args) => {
   pipe(
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
-    /* given the flags we wanna match against, compare them to the given arguments */
-    Ensign.readArgs(PIZZA_FLAGS),
-    IO.pTrace("lemme read that back"),
-    /* fold over our flags to build an initial state */
-    map(processFlagState(INITIAL_STATE, captureTheFlag)),
-    chain((x) => x.help ? Either.Left(Ensign.helpWithColor(false, PIZZA_FLAGS)) : Either.Right(x)),
-    IO.pTrace("order up"),
+    Ensign.build(pizzaShop, captureTheFlag),
     /* we can jump back out of Either if we want, */
     /* by rolling back to the previous state as a fallback */
     // Either.fromRight(INITIAL_STATE),

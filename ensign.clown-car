@@ -3,10 +3,8 @@ ensign
  - flag:parse
  - flag:boolean
  - flag:string
- - flag:stack
- - detail
- - detail:stack
- - detail:stack:debug
+ - state
+ - processing
  - error
  - tag
  - validate

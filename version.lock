@@ -1,5 +1,5 @@
 {
-  "buildHash": "3b5c215b6b513a05cb7a18036bfd4655",
+  "buildHash": "e284ee6faef185445158b138f45ef603",
   "jsApi": {
     "apiAliases": {
        "src/Declared.mad#ParsedValidation": "{ flags :: List Flag, issues :: List Invalid }",
@@ -132,5 +132,5 @@
        ]
     }
   },
-  "versionHash": "96a5d0f2a178420f4134741cf92b684c"
+  "versionHash": "16ca86d84ef880b92a6711fc5f3f0164"
 }

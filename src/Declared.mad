@@ -20,6 +20,7 @@ import {
   FStringRaw,
   UnexpectedFlag,
   Unparseable,
+  isStringFlag,
 } from "@/Declared/Flags"
 import Flags from "@/Flags"
 import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
@@ -57,7 +58,7 @@ export _validator = (lookup, agg, x) => {
         lookup,
         where {
           Just(#[kind, _, root]) =>
-            kind == FString ? addFlag(Flag(root, value)) : addIssue(ExpectedBoolean(key))
+            isStringFlag(kind) ? addFlag(Flag(root, value)) : addIssue(ExpectedBoolean(key))
 
           _ =>
             addIssue(UnexpectedFlag(key))

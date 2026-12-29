@@ -10,10 +10,12 @@ import {
   DeclaredFlag,
   ExpectedBoolean,
   ExpectedString,
+  FBoolean,
+  FString,
+  FStringRaw,
   UnexpectedFlag,
   Unparseable,
 } from "@/Declared/Flags"
-import { FBoolean, FString } from "@/Declared/Flags"
 import { camelToKebab } from "@/String"
 
 export alias DeclarationRenderer = String -> String -> List String -> String -> String
@@ -66,6 +68,9 @@ export printWithRenderer = (render, x) => pipe(
         render("boolean", k, als, desc)
 
       DeclaredFlag(FString, k, als, desc) =>
+        render("string", k, als, desc)
+
+      DeclaredFlag(FStringRaw, k, als, desc) =>
         render("string", k, als, desc)
     },
   ),

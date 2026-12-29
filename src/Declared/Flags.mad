@@ -20,3 +20,5 @@ export type Invalid
 export flagRaw = DeclaredFlag(FStringRaw)
 export flagString = DeclaredFlag(FString)
 export flagBoolean = DeclaredFlag(FBoolean)
+
+export isStringFlag = (k) => k != FBoolean

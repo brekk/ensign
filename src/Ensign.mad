@@ -15,7 +15,6 @@ import {} from "origami/List"
 import Declared from "@/Declared"
 import DFlag from "@/Declared/Flags"
 import Print from "@/Declared/Print"
-import Flags from "@/Flags"
 import Log from "@/Log"
 
 readArgs :: List DeclaredFlag -> List String -> Either String (List Flag)
@@ -28,9 +27,9 @@ export readArgs = (legend, raw) => pipe(
   Either.mapLeft(Print.printIssues),
 )(raw)
 
-export helpWithColorAndPrefix = (useColor, preface, flags) => {
+export helpWithColorAndPrefix = (useColor, preface, fl) => {
   fn = useColor ? Print.printLegendWithColor : Print.printLegend
-  return preface ++ fn(flags)
+  return preface ++ fn(fl)
 }
 
 export alias Helpful a = { ...a, showHelp :: Boolean }
@@ -53,14 +52,30 @@ export type Ensign a
   Declarations,
   // state
   a)
+export program = where {
+  Ensign(p, _, _, _) => p
+}
+export description = where {
+  Ensign(_, d, _, _) => d
+}
+export flags = where {
+  Ensign(_, _, f, _) => f
+}
+export state = where {
+  Ensign(_, _, _, s) => s
+}
 
 export alias Processor a = Friendly a -> Flag -> Stoppable (Friendly a)
 
-stateFromArgs :: Processor a -> Friendly a -> Declarations -> List String -> Either String (Friendly a)
-stateFromArgs = (processor, state, flags, args) => pipe(
-  readArgs(flags),
+stateFromArgs :: Processor a
+  -> Friendly a
+  -> Declarations
+  -> List String
+  -> Either String (Friendly a)
+stateFromArgs = (processor, st, fl, args) => pipe(
+  readArgs(fl),
   map(Log.env.flag("flags from args")),
-  map(foldUntil(processor, state)),
+  map(foldUntil(processor, st)),
   map(Log.env.state("state from flags")),
 )(args)
 
@@ -69,7 +84,7 @@ processBuild :: String
   -> Declarations
   -> Either String (Friendly a)
   -> Either String (Friendly a)
-processBuild = (prog, desc, flags, processed) => chain(
+processBuild = (prog, desc, fl, processed) => chain(
   (x) => (
     x.showHelp
       ? Left(
@@ -78,7 +93,7 @@ processBuild = (prog, desc, flags, processed) => chain(
           `${prog}
 ${desc}
 `,
-          flags
+          fl
         )
       )
       : Right(x)
@@ -88,12 +103,13 @@ ${desc}
 
 build :: Ensign a -> Processor a -> List String -> Either String (Friendly a)
 export build = (ens, processor, args) => where (ens) {
-  Ensign(prog, desc, flags, state) => pipe(
-    stateFromArgs(processor, state, flags),
+  Ensign(prog, desc, fl, st) => pipe(
+    stateFromArgs(processor, st, fl),
     map(Log.env.processing("processed state")),
-    processBuild(prog, desc, flags)
+    processBuild(prog, desc, fl)
   )(args)
 }
 
 export flagBoolean = DFlag.flagBoolean
 export flagString = DFlag.flagString
+export flagRaw = DFlag.flagRaw

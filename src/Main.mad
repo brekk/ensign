@@ -11,19 +11,18 @@ import { Just, Nothing } from "Maybe"
 
 import { Continue, Stop } from "origami/Foldable"
 
-import { flagBoolean, flagString } from "@/Declared/Flags"
 import Ensign from "@/Ensign"
 import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
 
 PIZZA_FLAGS = [
-  flagBoolean("help", ["h"], "Display help text"),
-  flagString("name", ["n"], "Name for the order"),
-  flagBoolean("gluten-free", ["gf"], "Make this gluten free!"),
-  flagString("base", ["b"], "What sauce base should we use?"),
-  flagString("cheese", ["c"], "What cheese should we use?"),
-  flagString("topping", ["t"], "What topping(s) do you want?"),
-  flagString("size", ["s"], "What size pizza should this be?"),
-  flagString("debug", ["d"], "Debug string checker!"),
+  Ensign.flagBoolean("help", ["h"], "Display help text"),
+  Ensign.flagString("name", ["n"], "Name for the order"),
+  Ensign.flagBoolean("gluten-free", ["gf"], "Make this gluten free!"),
+  Ensign.flagString("base", ["b"], "What sauce base should we use?"),
+  Ensign.flagString("cheese", ["c"], "What cheese should we use?"),
+  Ensign.flagString("topping", ["t"], "What topping(s) do you want?"),
+  Ensign.flagString("size", ["s"], "What size pizza should this be?"),
+  Ensign.flagRaw("debug", ["d"], "Debug string checker!"),
 ]
 // Friendly means it has to have `showHelp` and `useColor` boolean fields
 alias PizzaOrder = Friendly {
@@ -108,7 +107,7 @@ main = (args) => {
 
 /*
 // valid input
-madlib run src/Main.mad -- --name Pizzapants -t pepperoni -s 4 -t corn -t habanero --no-gf
+madlib run src/Main.mad -- --name Pizzapants -t pepperoni -s 4 -t corn -t habanero --no-gf --debug "this value has 'quotes', look at that!"
 // invalid input
 madlib run src/Main.mad -- --name Madness -t pepperoni -s xl --hey there
 */

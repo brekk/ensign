@@ -1,0 +1,43 @@
+--aliases / -a
+  boolean
+  aliases to use
+
+--git / -g
+  boolean
+  should we process git commands?
+
+--log / -l
+  boolean
+  should we log as we go?
+
+--description / --desc / -d
+  string
+  a description of the project
+
+--ignore / -i
+  string
+  where should we pull the ignore file from?
+
+--name / -n
+  string
+  what is the name of the project?
+
+--repo / -r
+  string
+  where is the project located?
+
+--template / -t
+  string
+  where does the project template live?
+
+--special
+  string
+  this flag is special
+
+--zip-zap-zop
+  string
+  this flag is a camel
+
+--debug / -d
+  string
+  this is a raw flag!

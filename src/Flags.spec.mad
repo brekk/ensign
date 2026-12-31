@@ -2,8 +2,8 @@ import { Just, Nothing } from "Maybe"
 
 import { caseN2, caseN3, report } from "Study"
 
+import DFlags from "@/Declared"
 import { parseWithLegend } from "@/Declared"
-import DFlags from "@/Declared/Flags"
 import {
   Flag,
   FlagToggle,

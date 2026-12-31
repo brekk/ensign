@@ -24,6 +24,11 @@
       "description": "origami",
       "url": "https://github.com/brekk/origami/archive/refs/tags/v0.1.2.zip",
       "minVersion": "0.1.2"
+    },
+    {
+      "description": "pyrite",
+      "url": "https://github.com/brekk/pyrite/archive/refs/tags/v6.0.1.zip",
+      "minVersion": "6.0.1"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "buildHash": "e922e320e4155d6384988e5306ccb161",
+  "buildHash": "95e08a1791ad0f814e68a7ba6fab2748",
   "jsApi": {
     "apiAliases": {
        "Colorful a": "{ useColor :: Boolean }",

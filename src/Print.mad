@@ -1,7 +1,7 @@
 import String from "String"
 import Term from "Terminal"
 
-import Print from "@/Declared/Print"
+import Print from "@/Print/Declared"
 
 ENTITIES = { LEFT_ROUND: "", RIGHT_ROUND: "", LEFT_SHARP: "◄", RIGHT_SHARP: "►" }
 _bookends = (ab, ba, a, z, m) => ab(a) ++ ba(m) ++ ab(z)

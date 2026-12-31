@@ -59,6 +59,15 @@
       "version": "1.0.8",
       "versionHash": "ea9495d53d78b5a6cd250a78ead42aa0"
     },
+    "https://github.com/brekk/pyrite/archive/refs/tags/v6.0.1.zip": {
+      "buildHash": "04a70aed9c6886d08518beabe91595ef",
+      "dependencies": [
+        "https://github.com/brekk/party-bus/archive/refs/tags/v1.0.8.zip"
+      ],
+      "name": "pyrite",
+      "version": "6.0.1",
+      "versionHash": "a24cb0112e51902b6b3ed4606a7cd727"
+    },
     "https://github.com/brekk/study/archive/refs/tags/v0.2.2.zip": {
       "buildHash": "c6f59e03b16455c0e582e870e4668b0a",
       "dependencies": [],

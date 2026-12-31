@@ -2,11 +2,12 @@ import type { Either } from "Either"
 
 import type { Stoppable } from "origami/Foldable"
 
-import type { DeclaredFlag } from "@/Declared/Flags"
+import type { Declaration } from "@/Declared"
 import type { Flag } from "@/Flags"
 
 import Either from "Either"
 import { Left, Right } from "Either"
+import { Just, Nothing } from "Maybe"
 import String from "String"
 
 import { foldUntil } from "origami/Foldable"
@@ -14,10 +15,10 @@ import {} from "origami/List"
 
 import Declared from "@/Declared"
 import DFlag from "@/Declared/Flags"
-import Print from "@/Declared/Print"
 import Log from "@/Log"
+import Print from "@/Print/Declared"
 
-readArgs :: List DeclaredFlag -> List String -> Either String (List Flag)
+readArgs :: List Declaration -> List String -> Either String (List Flag)
 export readArgs = (legend, raw) => pipe(
   Log.env.flag("Raw flags"),
   Declared.parseWithLegend(legend),
@@ -39,30 +40,37 @@ export alias Colorful a = { ...a, useColor :: Boolean }
 // to use build you need something friendly
 export alias Friendly a = Helpful (Colorful a)
 
-export alias Declaration = DFlag.DeclaredFlag
+export type Declaration
 export alias Declarations = List Declaration
 
-export type Ensign a
-  = Ensign(
-  // program
+export type Program a
+  = Program(String,
   String,
-  // description
-  String,
-  // flags
   Declarations,
-  // state
   a)
-export program = where {
-  Ensign(p, _, _, _) => p
+  | MultiProgram(String,
+  String,
+  List (Program a))
+
+export name = where {
+  Program(p, _, _, _) => p
+  MultiProgram(p, _, _) => p
 }
 export description = where {
-  Ensign(_, d, _, _) => d
+  Program(_, d, _, _) => d
+  MultiProgram(_, d, _) => d
 }
 export flags = where {
-  Ensign(_, _, f, _) => f
+  Program(_, _, f, _) => f
+  MultiProgram(_, d, _) => []
+}
+export subs = where {
+  Program(_, _, _, _) => []
+  MultiProgram(_, _, d) => d
 }
 export state = where {
-  Ensign(_, _, _, s) => s
+  Program(_, _, _, s) => Just(s)
+  MultiProgram(_, d, _) => Nothing
 }
 
 export alias Processor a = Friendly a -> Flag -> Stoppable (Friendly a)
@@ -101,13 +109,36 @@ ${desc}
   processed
 )
 
-build :: Ensign a -> Processor a -> List String -> Either String (Friendly a)
+renderMegaHelp = (useColor, n, desc, sbs) => helpWithColorAndPrefix(
+  useColor,
+  `${n}
+${desc}
+`,
+)
+
+build :: Program a -> Processor a -> List String -> Either String (Friendly a)
 export build = (ens, processor, args) => where (ens) {
-  Ensign(prog, desc, fl, st) => pipe(
+  Program(prog, desc, fl, st) => pipe(
     stateFromArgs(processor, st, fl),
     map(Log.env.processing("processed state")),
     processBuild(prog, desc, fl)
   )(args)
+  MultiProgram(n, desc, sbs) => do {
+    useColor = true
+    uncertain = renderMegaHelp(useColor, n, desc, sbs)
+    return where (sbs) {
+      [sub, ...subargs] => sub == "showHelp"
+        ? uncertain
+        : pipe(
+          List.find(pipe(subs, map(name), Fn.equals(sub))),
+          where {
+            Nothing => uncertain
+            Just(subprog) => build(subprog, processor, subargs)
+          }
+        )
+      _ => uncertain
+    }
+  }
 }
 
 export flagBoolean = DFlag.flagBoolean

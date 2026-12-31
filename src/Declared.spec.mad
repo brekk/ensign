@@ -1,32 +1,33 @@
-import { Left, Right, mapLeft } from "Either"
+import { Left, Right } from "Either"
+import IO from "IO"
+import Json from "Json"
 import { slice } from "List"
-import { Just, Nothing } from "Maybe"
-import { join, lines, split, trim } from "String"
+import { Nothing } from "Maybe"
+import { lines, split } from "String"
 
 import { caseN3, report } from "Study"
+import Pyrite from "pyrite"
 
-import {
-  _validator,
-  check,
-  parseWithLegend,
-  validate,
-} from "@/Declared"
 import {
   ExpectedBoolean,
   ExpectedString,
   UnexpectedFlag,
   Unparseable,
+  _validator,
+  check,
   flagBoolean,
   flagRaw,
   flagString,
-} from "@/Declared/Flags"
+  parseWithLegend,
+  validate,
+} from "@/Declared"
+import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
 import {
   printIssues,
   printLegend,
   printLegendWithColor,
   printMarkdownLegend,
-} from "@/Declared/Print"
-import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
+} from "@/Print/Declared"
 
 PROGRAM_FLAGS = [
   flagBoolean("aliases", ["a"], "aliases to use"),
@@ -133,177 +134,39 @@ report(
   ],
 )
 
-report(
-  pipe(
-    printLegend,
-    lines,
-  ),
-  "printLegend",
-  [
-    #[
-      PROGRAM_FLAGS,
-      [
-        "--aliases / -a",
-        "  boolean",
-        "  aliases to use",
-        "",
-        "--git / -g",
-        "  boolean",
-        "  should we process git commands?",
-        "",
-        "--log / -l",
-        "  boolean",
-        "  should we log as we go?",
-        "",
-        "--description / --desc / -d",
-        "  string",
-        "  a description of the project",
-        "",
-        "--ignore / -i",
-        "  string",
-        "  where should we pull the ignore file from?",
-        "",
-        "--name / -n",
-        "  string",
-        "  what is the name of the project?",
-        "",
-        "--repo / -r",
-        "  string",
-        "  where is the project located?",
-        "",
-        "--template / -t",
-        "  string",
-        "  where does the project template live?",
-        "",
-        "--special",
-        "  string",
-        "  this flag is special",
-        "",
-        "--zip-zap-zop",
-        "  string",
-        "  this flag is a camel",
-        "",
-        "--debug / -d",
-        "  string",
-        "  this is a raw flag!"
-      ],
-    ],
-  ],
+sieve = Pyrite.panhandle("./golden")
+golden = Pyrite.testByPath(".")
+
+golden(
+  sieve(
+    "printLegend",
+    () => pipe(
+      printLegend,
+    )(PROGRAM_FLAGS)
+  )
 )
 
-ESC = "\x1b"
-
-report(
-  pipe(
-    printLegendWithColor,
-    lines,
-    slice(0, 2),
-    map(
-      pipe(
-        split(""),
+golden(
+  sieve(
+    "printLegendWithColor",
+    () => pipe(
+      printLegendWithColor,
+      lines,
+      slice(0, 2),
+      map(
+        pipe(
+          split(""),
+        ),
       ),
-    ),
-  ),
-  "printLegendWithColor",
-  [
-    #[
-      PROGRAM_FLAGS,
-      [
-        [
-          ESC,
-          "[",
-          "3",
-          "2",
-          "m",
-          "-",
-          "-",
-          "a",
-          "l",
-          "i",
-          "a",
-          "s",
-          "e",
-          "s",
-          ESC,
-          "[",
-          "0",
-          "m",
-          " ",
-          "/",
-          " ",
-          ESC,
-          "[",
-          "3",
-          "3",
-          "m",
-          "-",
-          "a",
-          ESC,
-          "[",
-          "0",
-          "m",
-        ],
-        [" ", " ", ESC, "[", "3", "5", "m", "b", "o", "o", "l", "e", "a", "n", ESC, "[", "0", "m"],
-        [" ", " ", "a", "l", "i", "a", "s", "e", "s", " ", "t", "o", " ", "u", "s", "e"],
-      ],
-    ],
-  ],
+      show
+    )(PROGRAM_FLAGS)
+  )
 )
-
-report(
-  pipe(
-    printMarkdownLegend,
-    split("\n"),
-  ),
-  "printMarkdownLegend",
-  [
-    #[
-      PROGRAM_FLAGS,
-      [
-        "`--aliases` / `-a`",
-        "  *boolean*",
-        "  aliases to use",
-        "",
-        "`--git` / `-g`",
-        "  *boolean*",
-        "  should we process git commands?",
-        "",
-        "`--log` / `-l`",
-        "  *boolean*",
-        "  should we log as we go?",
-        "",
-        "`--description` / `--desc / -d`",
-        "  *string*",
-        "  a description of the project",
-        "",
-        "`--ignore` / `-i`",
-        "  *string*",
-        "  where should we pull the ignore file from?",
-        "",
-        "`--name` / `-n`",
-        "  *string*",
-        "  what is the name of the project?",
-        "",
-        "`--repo` / `-r`",
-        "  *string*",
-        "  where is the project located?",
-        "",
-        "`--template` / `-t`",
-        "  *string*",
-        "  where does the project template live?",
-        "",
-        "`--special`",
-        "  *string*",
-        "  this flag is special",
-        "",
-        "`--zip-zap-zop`",
-        "  *string*",
-        "  this flag is a camel",
-        "",
-        "`--debug` / `-d`",
-        "  *string*",
-        "  this is a raw flag! (This value is parsed without sanitization.)"
-      ],
-    ],
-  ],
+golden(
+  sieve(
+    "printMarkdownLegend",
+    () => pipe(
+      printMarkdownLegend,
+    )(PROGRAM_FLAGS)
+  )
 )

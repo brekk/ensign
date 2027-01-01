@@ -1,0 +1,5 @@
+export alias EnsignRequiredConfig = { showHelp :: Boolean, useColor :: Boolean }
+interface EnsignConfig a {
+  programConfig :: a -> EnsignRequiredConfig
+  // updateConfig :: EnsignRequiredConfig -> {}
+}

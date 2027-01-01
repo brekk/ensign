@@ -9,7 +9,7 @@ import String from "String"
 import Log from "@/Log"
 import _String from "@/String"
 
-export type Flag = FlagToggle(String, Boolean) | Flag(String, String) | InvalidFlag
+export type Flag = FlagAction(String) | FlagToggle(String, Boolean) | Flag(String, String) | InvalidFlag
 
 on :: String -> Flag
 export on = FlagToggle($, true)

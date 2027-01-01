@@ -27,7 +27,7 @@ import {
   printLegend,
   printLegendWithColor,
   printMarkdownLegend,
-} from "@/Print/Declared"
+} from "@/Print"
 
 PROGRAM_FLAGS = [
   flagBoolean("aliases", ["a"], "aliases to use"),

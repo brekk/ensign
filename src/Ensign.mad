@@ -1,13 +1,17 @@
 import type { Either } from "Either"
+import type { Maybe } from "Maybe"
 
 import type { Stoppable } from "origami/Foldable"
 
-import type { DAction, DFlag } from "@/Declared"
+import type { EnsignRequiredConfig } from "@/Config"
+import type { DFlag } from "@/Declared"
 import type { Flag } from "@/Flags"
 
 import Dict from "Dictionary"
 import Either from "Either"
 import { Left, Right } from "Either"
+import Fn from "Function"
+import List from "List"
 import { Just, Nothing } from "Maybe"
 import String from "String"
 
@@ -15,8 +19,9 @@ import { foldUntil } from "origami/Foldable"
 import {} from "origami/List"
 
 import Declared from "@/Declared"
+import { DAction, DFlag } from "@/Declared"
 import Log from "@/Log"
-import Print from "@/Print/Declared"
+import Print from "@/Print"
 
 readArgs :: List DFlag -> List String -> Either String (List Flag)
 export readArgs = (legend, raw) => pipe(
@@ -33,28 +38,25 @@ export helpWithColorAndPrefix = (useColor, preface, fl) => {
   return preface ++ fn(fl)
 }
 
-export alias Helpful a = { ...a, showHelp :: Boolean }
-export alias Colorful a = { ...a, useColor :: Boolean }
-
-// use build if you need something friendly
-// to use build you need something friendly
-
-export type DAction
-export type DFlag
-
+export alias Processor a = a -> Flag -> Stoppable a
 export type Program
-  = Program(String,
-  String,
-  List DFlag,
-  )
-  | MultiProgram(String,
-  String,
-  List Program)
+  = Program(String, String, List DFlag)
+  | MultiProgram(String, String, Dictionary String Program)
 
 export name = where {
   Program(p, _, _) => p
   MultiProgram(p, _, _) => p
 }
+
+export multi = (n, d, progs) => MultiProgram(
+  n,
+  d,
+  pipe(
+    map((p) => #[name(p), p]),
+    Dict.fromList
+  )(progs)
+)
+
 export description = where {
   Program(_, d, _) => d
   MultiProgram(_, d, _) => d
@@ -63,18 +65,29 @@ export flags = where {
   Program(_, _, f) => f
   _ => []
 }
-export subs = where {
-  Program(_, _, _) => []
-  MultiProgram(_, _, d) => d
+export alterFlags = (fn, prog) => where (prog) {
+  Program(a, b, f) => Program(a, b, fn(f))
+  _ => prog
 }
 
-export alias Processor a = a -> Flag -> Stoppable a
-
-alias EnsignRequiredConfig = { showHelp :: Boolean, useColor :: Boolean }
-interface EnsignConfig a {
-  programConfig :: a -> EnsignRequiredConfig
-  // updateConfig :: EnsignRequiredConfig -> {}
+// multiToProg :: (Dictionary String Program -> Maybe Program) -> Program -> List DFlag
+export multiToProg = (select) => where {
+  MultiProgram(k, _, pgs) => pipe(
+    select(k),
+    map(flags),
+    map((xs) => [DAction(k), ...xs])
+  )(pgs)
+  _ => Nothing
 }
+//
+// export subs = where {
+//   Program(_, _, _) => []
+//   MultiProgram(_, _, d) => d
+// }
+
+// export pickProgramFromMulti = (prog, multiProg) => where {
+//   MultiProgram(k, _, subz) => alterFlags(
+// }
 
 stateFromArgs :: (Show a, EnsignConfig a) => Processor a
   -> a
@@ -111,7 +124,7 @@ ${desc}
   processed
 )
 
-renderMegaHelp = (useColor, n, desc, sbs) => helpWithColorAndPrefix(
+renderMegaHelp = (useColor, n, desc) => helpWithColorAndPrefix(
   useColor,
   `${n}
 ${desc}
@@ -127,9 +140,16 @@ export build = (ens, processor, st, args) => where (ens) {
   )(args)
   MultiProgram(n, desc, sbs) => do {
     { useColor, showHelp } = programConfig(st)
-    rendered = renderMegaHelp(useColor, n, desc, sbs)
+    rendered = renderMegaHelp(useColor, n, desc)
     Log.env.processing("RENDERED MEGA", rendered)
-    return Either.Left("incomplete")
+    uncertain = Either.Left("incomplete")
+    huh = multiToProg(
+      Dict.get,
+      sbs
+    )
+    Log.env.ensign("RARW", huh)
+
+    return uncertain
     // return where (sbs) {
     //   [sub, ...subargs] =>
     //     pipe(

@@ -2,7 +2,6 @@ import type { Maybe } from "Maybe"
 
 import type { Stoppable } from "origami/Foldable"
 
-// import type { Friendly } from "@/Ensign"
 import type { Flag } from "@/Flags"
 
 import IO from "IO"
@@ -11,9 +10,10 @@ import { Just, Nothing, isJust } from "Maybe"
 
 import { Continue, Stop } from "origami/Foldable"
 
+import {} from "@/Config"
 import { FlagBoolean, FlagRaw, FlagString } from "@/Declared"
 import Ensign from "@/Ensign"
-import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
+import { Flag, FlagAction, FlagToggle, InvalidFlag } from "@/Flags"
 import Log from "@/Log"
 
 PIZZA_FLAGS = [
@@ -150,7 +150,7 @@ pizzaFlags = (state, flag) => where (IO.pTrace("PIZZA", flag)) {
         }
       )
     }
-
+  FlagAction(_) => Continue(state)
   InvalidFlag =>
     Stop(state)
 }
@@ -212,6 +212,8 @@ tacoFlags = (state, flag) => pipe(
           economy.sourCream := v
         } else if (k == "guac") do {
           economy.guac := v
+        } else if (k == "cilantro") do {
+          order.cilantro := v
         }
         o2 = {
           ...order,
@@ -230,6 +232,7 @@ tacoFlags = (state, flag) => pipe(
 
     InvalidFlag =>
       Stop(state)
+    _ => Continue(state)
   },
   Log.env.flagParse("parsed")
 )(flag)
@@ -243,6 +246,26 @@ tacoShop = Ensign.Program(
   "a program for ordering tacos",
   TACO_FLAGS,
 )
+comboHutBell = Ensign.multi(
+  "combo",
+  "two great tastes that taste great together",
+  [pizzaShop, tacoShop]
+)
+// we need to combine pizza flags and taco flags
+// because right now they're separate types
+type Combo = Pizza(PizzaOrder) | Taco(TacoOrder)
+pizzaTacoFlags = (k, mState, flag) => where (mState) {
+  Pizza(state) => if (k == "pizza") {
+    pizzaFlags(state, flag)
+  } else {
+    Stop(state)
+  }
+  Taco(state) => if (k == "taco") {
+    tacoFlags(state, flag)
+  } else {
+    Stop(state)
+  }
+}
 
 main = (args) => {
   pipe(
@@ -250,7 +273,8 @@ main = (args) => {
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
     // Ensign.build(pizzaShop, pizzaFlags, INITIAL_PIZZA_STATE),
-    Ensign.build(tacoShop, tacoFlags, TACO_STATE),
+    // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
+    Ensign.build(comboHutBell, pizzaTacoFlags, INITIAL_PIZZA_STATE),
     /* we can jump back out of Either if we want, */
     /* by rolling back to the previous state as a fallback */
     // Either.fromRight(INITIAL_STATE),

@@ -3,6 +3,7 @@ import type { Maybe } from "Maybe"
 
 import type { Flag } from "@/Flags"
 
+import { EQ, GT, LT } from "Compare"
 import { Left, Right } from "Either"
 import Fn from "Function"
 import { always, when } from "Function"
@@ -27,7 +28,16 @@ export type DFlag
   List String,
   // description
   String)
-export type DAction = DAction(String, String)
+  | DAction(String)
+
+instance Comparable DFlag {
+  compare = (a, b) => where (#[a, b]) {
+    #[DAction(_), DFlag(_, _, _, _)] => LT
+    #[DAction(k), DAction(k2)] => compare(k, k2)
+    #[DFlag(_, _, _, _), DAction(_)] => GT
+    #[DFlag(_, k, _, _), DFlag(_, k2, _, _)] => compare(k, k2)
+  }
+}
 
 export type Invalid
   = ExpectedBoolean(String)
@@ -42,6 +52,7 @@ export flagString = DFlag(FString)
 export FlagString = flagString
 export flagBoolean = DFlag(FBoolean)
 export FlagBoolean = flagBoolean
+export Action = DAction
 
 export isStringFlag = (k) => k != FBoolean
 
@@ -69,6 +80,10 @@ _validKeysFromDFlag = List.reduce(
             flags
           )
         ]
+      DAction(name) => #[
+        List.append(name, actions),
+        flags
+      ]
     }
   },
   #[[], []],
@@ -168,6 +183,7 @@ isRawFlag = (legend, k) => Log.env.flagString(
           key == ll || List.any(Fn.equals(ll), aliases)
         ) && kind == FStringRaw
       }
+      _ => false
     },
     legend
   )

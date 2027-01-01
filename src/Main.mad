@@ -73,7 +73,7 @@ type Bean = Red | Black | Pinto | Adzuki
 // that you _should_
 alias Taco = {
   cheese :: Boolean,
-  beans :: Maybe Bean,
+  beans :: Maybe String,
   salsa :: Boolean,
   cilantro :: Boolean,
   economy :: Maybe {
@@ -94,6 +94,15 @@ alias TacoOrder = {
       help :: Boolean,
       color :: Boolean
     }
+}
+
+instance EnsignConfig TacoOrder {
+  programConfig = ({ config }) => (
+    {
+      useColor: config.color,
+      showHelp: config.help
+    }
+  )
 }
 
 TACO_STATE :: TacoOrder
@@ -145,20 +154,6 @@ pizzaFlags = (state, flag) => where (IO.pTrace("PIZZA", flag)) {
   InvalidFlag =>
     Stop(state)
 }
-/*
-
-  cheese :: Boolean,
-  beans :: Maybe Bean,
-  salsa :: Boolean,
-  cilantro:: Boolean,
-  economy :: Maybe {
-      guac :: Boolean,
-      sourCream :: Boolean,
-    },
-  premium :: Maybe {
-      protein :: Maybe String
-    }
-*/
 
 defaultTacoOrder = {
   cheese: false,
@@ -177,11 +172,30 @@ tacoFlags = (state, flag) => pipe(
   where {
     Flag(k, v) =>
       do {
+
         s2 = state
-        if (k == "name") do {
-          s2.name := Just(v)
+        { config } = s2
+        order = s2.order ?? defaultTacoOrder
+        // {economy, premium} = order 
+        economy = order.economy ?? defaultEconomy
+        premium = order.premium ?? defaultPremium
+        if (k == "beans") do {
+          order.beans := Just(v)
+        } else if (k == "protein") do {
+          premium.protein := Just(v)
         }
-        return Continue(s2)
+        o2 = {
+          ...order,
+          economy: Just(economy),
+          premium: Just(premium)
+        }
+        return Continue(
+          {
+            ...s2,
+            config,
+            order: Just(o2)
+          }
+        )
       }
 
     FlagToggle(k, v) => do {
@@ -235,7 +249,8 @@ main = (args) => {
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
-    Ensign.build(pizzaShop, pizzaFlags, INITIAL_PIZZA_STATE),
+    // Ensign.build(pizzaShop, pizzaFlags, INITIAL_PIZZA_STATE),
+    Ensign.build(tacoShop, tacoFlags, TACO_STATE),
     /* we can jump back out of Either if we want, */
     /* by rolling back to the previous state as a fallback */
     // Either.fromRight(INITIAL_STATE),
@@ -248,4 +263,6 @@ main = (args) => {
 madlib run src/Main.mad -- --name Pizzapants -t pepperoni -s 4 -t corn -t habanero --no-gf --debug "this value has 'quotes', look at that!"
 // invalid input
 madlib run src/Main.mad -- --name Madness -t pepperoni -s xl --hey there
+// valid
+madlib run src/Main.mad --watch -- --name tacopants --cheese --beans black --sour-cream --no-guac
 */

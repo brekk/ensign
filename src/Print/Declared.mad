@@ -1,4 +1,4 @@
-import type { Declaration, FlagKind, Invalid } from "@/Declared"
+import type { DAction, DFlag, FlagKind, Invalid } from "@/Declared"
 
 import { equals, identity, ifElse } from "Function"
 import IO from "IO"
@@ -7,8 +7,8 @@ import String from "String"
 import Terminal from "Terminal"
 
 import {
-  DeclaredAction,
-  DeclaredFlag,
+  DAction,
+  DFlag,
   ExpectedBoolean,
   ExpectedString,
   FBoolean,
@@ -65,15 +65,14 @@ _flagMarkdownBlock = (rawKind, kind, k, als, desc) => "`"
   *${kind}*
   ${desc}${rawKind == FStringRaw ? " (This value is parsed without sanitization.)" : ""}`
 
-printFlag :: DeclarationRenderer -> List Declaration -> String
+printFlag :: DeclarationRenderer -> List DFlag -> String
 export printFlag = (render, x) => pipe(
   map(
     where {
-      DeclaredFlag(FBoolean, k, als, desc) =>
+      DFlag(FBoolean, k, als, desc) =>
         render(FBoolean, "boolean", k, als, desc)
 
-      DeclaredFlag(xx, k, als, desc) => render(xx, "string", k, als, desc)
-      DeclaredAction(k, desc) => renderAction(k, desc)
+      DFlag(xx, k, als, desc) => render(xx, "string", k, als, desc)
     },
   ),
   String.join("\n\n"),

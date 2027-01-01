@@ -2,17 +2,19 @@ import type { Maybe } from "Maybe"
 
 import type { Stoppable } from "origami/Foldable"
 
-import type { Friendly } from "@/Ensign"
+// import type { Friendly } from "@/Ensign"
 import type { Flag } from "@/Flags"
 
 import IO from "IO"
 import List from "List"
-import { Just, Nothing } from "Maybe"
+import { Just, Nothing, isJust } from "Maybe"
 
 import { Continue, Stop } from "origami/Foldable"
 
+import { FlagBoolean, FlagRaw, FlagString } from "@/Declared"
 import Ensign from "@/Ensign"
 import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
+import Log from "@/Log"
 
 PIZZA_FLAGS = [
   Ensign.flagBoolean("help", ["h"], "Display help text"),
@@ -24,18 +26,33 @@ PIZZA_FLAGS = [
   Ensign.flagString("size", ["s"], "What size pizza should this be?"),
   Ensign.flagRaw("debug", ["d"], "Debug string checker!"),
 ]
+
+TACO_FLAGS = [
+  Ensign.flagBoolean("help", ["h"], "Display help text"),
+  Ensign.flagBoolean("color", ["K"], "Use colorized output"),
+  Ensign.flagRaw("name", ["n"], "Name for the order"),
+  Ensign.flagBoolean("cheese", ["c"], "Do you want cheese?"),
+  Ensign.flagString("beans", ["b"], "Do you want beans? What kind?"),
+  Ensign.flagBoolean("sour-cream", ["s"], "Do you want sour cream?"),
+  Ensign.flagBoolean("guacamole", ["guac", "g"], "Do you want guacamole?"),
+  Ensign.flagBoolean("cilantro", ["l"], "Do you want cilantro?"),
+  Ensign.flagBoolean("salsa", ["l"], "Do you want standalone salsa?"),
+  Ensign.flagString("protein", ["l"], "Do you want a protein?"),
+]
 // Friendly means it has to have `showHelp` and `useColor` boolean fields
-alias PizzaOrder = Friendly {
+alias PizzaOrder = {
   base :: Maybe String,
   cheese :: Maybe String,
   isGlutenFree :: Boolean,
   name :: Maybe String,
   size :: Maybe Integer,
   toppings :: List String,
-  debug :: String
+  debug :: String,
+  useColor :: Boolean,
+  showHelp :: Boolean
 }
-INITIAL_STATE :: PizzaOrder
-INITIAL_STATE = {
+INITIAL_PIZZA_STATE :: PizzaOrder
+INITIAL_PIZZA_STATE = {
   showHelp: false,
   name: Nothing,
   isGlutenFree: false,
@@ -46,8 +63,51 @@ INITIAL_STATE = {
   size: Just(3),
   debug: ""
 }
-captureTheFlag :: PizzaOrder -> Flag -> Stoppable PizzaOrder
-captureTheFlag = (state, flag) => where (flag) {
+instance EnsignConfig PizzaOrder {
+  programConfig = ({ showHelp, useColor }) => ({ showHelp, useColor })
+}
+type Bean = Red | Black | Pinto | Adzuki
+
+// to demonstrate how you can make any
+// shape state object work, not necessarily
+// that you _should_
+alias Taco = {
+  cheese :: Boolean,
+  beans :: Maybe Bean,
+  salsa :: Boolean,
+  cilantro :: Boolean,
+  economy :: Maybe {
+      guac :: Boolean,
+      sourCream :: Boolean,
+    },
+  premium :: Maybe {
+      protein :: Maybe String
+    }
+}
+
+// type Amount = None | Regular | Lots | Tons
+
+alias TacoOrder = {
+  name :: Maybe String,
+  order :: Maybe Taco,
+  config :: {
+      help :: Boolean,
+      color :: Boolean
+    }
+}
+
+TACO_STATE :: TacoOrder
+TACO_STATE = {
+  name: Nothing,
+  order: Nothing,
+  config: {
+    help: false,
+    color: true
+  }
+}
+
+pizzaFlags :: PizzaOrder -> Flag -> Stoppable PizzaOrder
+pizzaFlags = (state, flag) => where (IO.pTrace("PIZZA", flag)) {
   Flag(k, v) =>
     Continue(
       if (k == "name") {
@@ -85,11 +145,89 @@ captureTheFlag = (state, flag) => where (flag) {
   InvalidFlag =>
     Stop(state)
 }
-pizzaShop = Ensign.Ensign(
-  "pizza-shop",
+/*
+
+  cheese :: Boolean,
+  beans :: Maybe Bean,
+  salsa :: Boolean,
+  cilantro:: Boolean,
+  economy :: Maybe {
+      guac :: Boolean,
+      sourCream :: Boolean,
+    },
+  premium :: Maybe {
+      protein :: Maybe String
+    }
+*/
+
+defaultTacoOrder = {
+  cheese: false,
+  salsa: false,
+  cilantro: false,
+  beans: Nothing,
+  economy: Nothing,
+  premium: Nothing
+}
+defaultEconomy = { guac: false, sourCream: false }
+defaultPremium = { protein: Nothing }
+// `order taco --cheese --beans --guac --sour-cream`
+// `order taco --no-cheese --no-beans --no-guac --no-sour-cream --protein barbacoa`
+tacoFlags :: TacoOrder -> Flag -> Stoppable TacoOrder
+tacoFlags = (state, flag) => pipe(
+  where {
+    Flag(k, v) =>
+      do {
+        s2 = state
+        if (k == "name") do {
+          s2.name := Just(v)
+        }
+        return Continue(s2)
+      }
+
+    FlagToggle(k, v) => do {
+      s2 = state
+      { config } = s2
+      return if (k == "help") {
+        Stop({ ...s2, config: { ...s2.config, help: v } })
+      } else do {
+        order = s2.order ?? defaultTacoOrder
+        // {economy, premium} = order 
+        economy = order.economy ?? defaultEconomy
+        premium = order.premium ?? defaultPremium
+        if (k == "sour-cream") do {
+          economy.sourCream := v
+        } else if (k == "guac") do {
+          economy.guac := v
+        }
+        o2 = {
+          ...order,
+          economy: Just(economy),
+          premium: Just(premium)
+        }
+        return Continue(
+          {
+            ...s2,
+            config,
+            order: Just(o2)
+          }
+        )
+      }
+    }
+
+    InvalidFlag =>
+      Stop(state)
+  },
+  Log.env.flagParse("parsed")
+)(flag)
+pizzaShop = Ensign.Program(
+  "pizza",
   "a program for ordering pizza",
   PIZZA_FLAGS,
-  INITIAL_STATE,
+)
+tacoShop = Ensign.Program(
+  "texmex",
+  "a program for ordering tacos",
+  TACO_FLAGS,
 )
 
 main = (args) => {
@@ -97,7 +235,7 @@ main = (args) => {
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
-    Ensign.build(pizzaShop, captureTheFlag),
+    Ensign.build(pizzaShop, pizzaFlags, INITIAL_PIZZA_STATE),
     /* we can jump back out of Either if we want, */
     /* by rolling back to the previous state as a fallback */
     // Either.fromRight(INITIAL_STATE),

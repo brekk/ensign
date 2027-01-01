@@ -2,9 +2,10 @@ import type { Either } from "Either"
 
 import type { Stoppable } from "origami/Foldable"
 
-import type { Declaration } from "@/Declared"
+import type { DAction, DFlag } from "@/Declared"
 import type { Flag } from "@/Flags"
 
+import Dict from "Dictionary"
 import Either from "Either"
 import { Left, Right } from "Either"
 import { Just, Nothing } from "Maybe"
@@ -14,11 +15,10 @@ import { foldUntil } from "origami/Foldable"
 import {} from "origami/List"
 
 import Declared from "@/Declared"
-import DFlag from "@/Declared/Flags"
 import Log from "@/Log"
 import Print from "@/Print/Declared"
 
-readArgs :: List Declaration -> List String -> Either String (List Flag)
+readArgs :: List DFlag -> List String -> Either String (List Flag)
 export readArgs = (legend, raw) => pipe(
   Log.env.flag("Raw flags"),
   Declared.parseWithLegend(legend),
@@ -38,48 +38,49 @@ export alias Colorful a = { ...a, useColor :: Boolean }
 
 // use build if you need something friendly
 // to use build you need something friendly
-export alias Friendly a = Helpful (Colorful a)
 
-export type Declaration
-export alias Declarations = List Declaration
+export type DAction
+export type DFlag
 
-export type Program a
+export type Program
   = Program(String,
   String,
-  Declarations,
-  a)
+  List DFlag,
+  )
   | MultiProgram(String,
   String,
-  List (Program a))
+  List Program)
 
 export name = where {
-  Program(p, _, _, _) => p
+  Program(p, _, _) => p
   MultiProgram(p, _, _) => p
 }
 export description = where {
-  Program(_, d, _, _) => d
+  Program(_, d, _) => d
   MultiProgram(_, d, _) => d
 }
 export flags = where {
-  Program(_, _, f, _) => f
-  MultiProgram(_, d, _) => []
+  Program(_, _, f) => f
+  _ => []
 }
 export subs = where {
-  Program(_, _, _, _) => []
+  Program(_, _, _) => []
   MultiProgram(_, _, d) => d
 }
-export state = where {
-  Program(_, _, _, s) => Just(s)
-  MultiProgram(_, d, _) => Nothing
+
+export alias Processor a = a -> Flag -> Stoppable a
+
+alias EnsignRequiredConfig = { showHelp :: Boolean, useColor :: Boolean }
+interface EnsignConfig a {
+  programConfig :: a -> EnsignRequiredConfig
+  // updateConfig :: EnsignRequiredConfig -> {}
 }
 
-export alias Processor a = Friendly a -> Flag -> Stoppable (Friendly a)
-
-stateFromArgs :: Processor a
-  -> Friendly a
-  -> Declarations
+stateFromArgs :: (Show a, EnsignConfig a) => Processor a
+  -> a
+  -> List DFlag
   -> List String
-  -> Either String (Friendly a)
+  -> Either String a
 stateFromArgs = (processor, st, fl, args) => pipe(
   readArgs(fl),
   map(Log.env.flag("flags from args")),
@@ -87,17 +88,18 @@ stateFromArgs = (processor, st, fl, args) => pipe(
   map(Log.env.state("state from flags")),
 )(args)
 
-processBuild :: String
+processBuild :: EnsignConfig a => String
   -> String
-  -> Declarations
-  -> Either String (Friendly a)
-  -> Either String (Friendly a)
+  -> List DFlag
+  -> Either String a
+  -> Either String a
 processBuild = (prog, desc, fl, processed) => chain(
-  (x) => (
-    x.showHelp
+  (x) => {
+    { showHelp, useColor } = programConfig(x)
+    return showHelp
       ? Left(
         helpWithColorAndPrefix(
-          x.useColor,
+          useColor,
           `${prog}
 ${desc}
 `,
@@ -105,7 +107,7 @@ ${desc}
         )
       )
       : Right(x)
-  ),
+  },
   processed
 )
 
@@ -116,31 +118,32 @@ ${desc}
 `,
 )
 
-build :: Program a -> Processor a -> List String -> Either String (Friendly a)
-export build = (ens, processor, args) => where (ens) {
-  Program(prog, desc, fl, st) => pipe(
+build :: (Show a, EnsignConfig a) => Program -> Processor a -> a -> List String -> Either String a
+export build = (ens, processor, st, args) => where (ens) {
+  Program(prog, desc, fl) => pipe(
     stateFromArgs(processor, st, fl),
     map(Log.env.processing("processed state")),
     processBuild(prog, desc, fl)
   )(args)
   MultiProgram(n, desc, sbs) => do {
-    useColor = true
-    uncertain = renderMegaHelp(useColor, n, desc, sbs)
-    return where (sbs) {
-      [sub, ...subargs] => sub == "showHelp"
-        ? uncertain
-        : pipe(
-          List.find(pipe(subs, map(name), Fn.equals(sub))),
-          where {
-            Nothing => uncertain
-            Just(subprog) => build(subprog, processor, subargs)
-          }
-        )
-      _ => uncertain
-    }
+    { useColor, showHelp } = programConfig(st)
+    rendered = renderMegaHelp(useColor, n, desc, sbs)
+    Log.env.processing("RENDERED MEGA", rendered)
+    return Either.Left("incomplete")
+    // return where (sbs) {
+    //   [sub, ...subargs] =>
+    //     pipe(
+    //       List.find(pipe(subs, map(name), Fn.equals(sub))),
+    //       where {
+    //         Nothing => uncertain
+    //         Just(subprog) => build(subprog, processor, subargs)
+    //       }
+    //     )(subargs)
+    //   _ => uncertain
+    // }
   }
 }
 
-export flagBoolean = DFlag.flagBoolean
-export flagString = DFlag.flagString
-export flagRaw = DFlag.flagRaw
+export flagBoolean = Declared.flagBoolean
+export flagString = Declared.flagString
+export flagRaw = Declared.flagRaw

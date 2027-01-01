@@ -130,40 +130,33 @@ renderMegaHelp = (useColor, n, desc) => helpWithColorAndPrefix(
 ${desc}
 `,
 )
+alias ParsedFlagState a = Either String a
 
-build :: (Show a, EnsignConfig a) => Program -> Processor a -> a -> List String -> Either String a
+build :: (Show a, EnsignConfig a) => Program -> Processor a -> a -> List String -> ParsedFlagState a
 export build = (ens, processor, st, args) => where (ens) {
   Program(prog, desc, fl) => pipe(
     stateFromArgs(processor, st, fl),
     map(Log.env.processing("processed state")),
     processBuild(prog, desc, fl)
   )(args)
+  _ => Left("Unable to process a multi program using `build`")
+}
+
+export multiBuild = (ens, doStop, select, processor, st, args) => where (ens) {
   MultiProgram(n, desc, sbs) => do {
     { useColor, showHelp } = programConfig(st)
     rendered = renderMegaHelp(useColor, n, desc)
     Log.env.processing("RENDERED MEGA", rendered)
     uncertain = Either.Left("incomplete")
-    huh = multiToProg(
-      Dict.get,
-      sbs
-    )
-    Log.env.ensign("RARW", huh)
-
+    // huh = multiToProg(
+    //   Dict.get,
+    //   sbs
+    // )
+    // Log.env.ensign("RARW", huh)
     return uncertain
-    // return where (sbs) {
-    //   [sub, ...subargs] =>
-    //     pipe(
-    //       List.find(pipe(subs, map(name), Fn.equals(sub))),
-    //       where {
-    //         Nothing => uncertain
-    //         Just(subprog) => build(subprog, processor, subargs)
-    //       }
-    //     )(subargs)
-    //   _ => uncertain
-    // }
   }
+  _ => Left("Unable to process a non-multi program using `multiBuild`")
 }
-
 export flagBoolean = Declared.flagBoolean
 export flagString = Declared.flagString
 export flagRaw = Declared.flagRaw

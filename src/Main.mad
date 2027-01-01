@@ -115,44 +115,39 @@ TACO_STATE = {
   }
 }
 
-pizzaFlags :: PizzaOrder -> Flag -> Stoppable PizzaOrder
+pizzaFlags :: PizzaOrder -> Flag -> PizzaOrder
 pizzaFlags = (state, flag) => where (IO.pTrace("PIZZA", flag)) {
   Flag(k, v) =>
-    Continue(
-      if (k == "name") {
-        { ...state, name: Just(v) }
-      } else if (k == "base") {
-        { ...state, base: Just(v) }
-      } else if (k == "cheese") {
-        { ...state, base: Just(v) }
-      } else if (k == "topping") {
-        { ...state, toppings: [...state.toppings, v] }
-      } else if (k == "size") {
-        { ...state, size: scan(v) }
-      } else if (k == "debug") {
-        IO.pTrace("debug string!", { ...state, debug: v })
-      } else {
-        state
-      }
-    )
+    if (k == "name") {
+      { ...state, name: Just(v) }
+    } else if (k == "base") {
+      { ...state, base: Just(v) }
+    } else if (k == "cheese") {
+      { ...state, base: Just(v) }
+    } else if (k == "topping") {
+      { ...state, toppings: [...state.toppings, v] }
+    } else if (k == "size") {
+      { ...state, size: scan(v) }
+    } else if (k == "debug") {
+      IO.pTrace("debug string!", { ...state, debug: v })
+    } else {
+      state
+    }
 
   FlagToggle(k, v) =>
     if (k == "help") {
-      Stop({ ...state, showHelp: v })
+      { ...state, showHelp: v }
     } else {
-      Continue(
-        if (k == "color") {
-          { ...state, useColor: v }
-        } else if (k == "gluten-free") {
-          { ...state, isGlutenFree: v }
-        } else {
-          state
-        }
-      )
+      if (k == "color") {
+        { ...state, useColor: v }
+      } else if (k == "gluten-free") {
+        { ...state, isGlutenFree: v }
+      } else {
+        state
+      }
     }
-  FlagAction(_) => Continue(state)
-  InvalidFlag =>
-    Stop(state)
+  FlagAction(_) => state
+  InvalidFlag => state
 }
 
 defaultTacoOrder = {
@@ -167,7 +162,7 @@ defaultEconomy = { guac: false, sourCream: false }
 defaultPremium = { protein: Nothing }
 // `order taco --cheese --beans --guac --sour-cream`
 // `order taco --no-cheese --no-beans --no-guac --no-sour-cream --protein barbacoa`
-tacoFlags :: TacoOrder -> Flag -> Stoppable TacoOrder
+tacoFlags :: TacoOrder -> Flag -> TacoOrder
 tacoFlags = (state, flag) => pipe(
   where {
     Flag(k, v) =>
@@ -189,7 +184,7 @@ tacoFlags = (state, flag) => pipe(
           economy: Just(economy),
           premium: Just(premium)
         }
-        return Continue(
+        return (
           {
             ...s2,
             config,
@@ -202,7 +197,7 @@ tacoFlags = (state, flag) => pipe(
       s2 = state
       { config } = s2
       return if (k == "help") {
-        Stop({ ...s2, config: { ...s2.config, help: v } })
+        { ...s2, config: { ...s2.config, help: v } }
       } else do {
         order = s2.order ?? defaultTacoOrder
         // {economy, premium} = order 
@@ -220,7 +215,7 @@ tacoFlags = (state, flag) => pipe(
           economy: Just(economy),
           premium: Just(premium)
         }
-        return Continue(
+        return (
           {
             ...s2,
             config,
@@ -230,9 +225,8 @@ tacoFlags = (state, flag) => pipe(
       }
     }
 
-    InvalidFlag =>
-      Stop(state)
-    _ => Continue(state)
+    InvalidFlag => state
+    _ => state
   },
   Log.env.flagParse("parsed")
 )(flag)
@@ -254,16 +248,34 @@ comboHutBell = Ensign.multi(
 // we need to combine pizza flags and taco flags
 // because right now they're separate types
 type Combo = Pizza(PizzaOrder) | Taco(TacoOrder)
-pizzaTacoFlags = (k, mState, flag) => where (mState) {
-  Pizza(state) => if (k == "pizza") {
-    pizzaFlags(state, flag)
-  } else {
-    Stop(state)
+
+instance EnsignConfig Combo {
+  programConfig = (x) => where (x) {
+    Taco({ config }) => (
+      {
+        useColor: config.color,
+        showHelp: config.help
+      }
+    )
+    Pizza({ showHelp, useColor }) => ({ showHelp, useColor })
   }
-  Taco(state) => if (k == "taco") {
-    tacoFlags(state, flag)
+}
+
+pizzaTacoFlags = (kArg, mState, flag) => where (mState) {
+  Pizza(state) => if (kArg == "pizza") {
+    Continue(Pizza(pizzaFlags(state, flag)))
   } else {
-    Stop(state)
+    Stop(Pizza(state))
+  }
+  Taco(state) => if (kArg == "taco") {
+    pipe(
+      tacoFlags(state),
+      Taco,
+      Continue,
+      Log.env.flagParse("parsed")
+    )(flag)
+  } else {
+    Stop(Taco(state))
   }
 }
 
@@ -274,7 +286,8 @@ main = (args) => {
     IO.pTrace("hi, whaddaya want?"),
     // Ensign.build(pizzaShop, pizzaFlags, INITIAL_PIZZA_STATE),
     // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
-    Ensign.build(comboHutBell, pizzaTacoFlags, INITIAL_PIZZA_STATE),
+    // THIS THIS THIS THIS
+    Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),
     /* we can jump back out of Either if we want, */
     /* by rolling back to the previous state as a fallback */
     // Either.fromRight(INITIAL_STATE),

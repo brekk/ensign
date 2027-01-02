@@ -19,7 +19,7 @@ import { Continue, Stop, foldUntil } from "origami/Foldable"
 import {} from "origami/List"
 
 import Declared from "@/Declared"
-import { DAction, DFlag } from "@/Declared"
+import { DFlag } from "@/Declared"
 import Log from "@/Log"
 import Print from "@/Print"
 
@@ -41,6 +41,8 @@ export helpWithColorAndPrefix = (useColor, preface, fl) => {
 export alias Processor a = a -> Flag -> a
 
 export alias EndCase a = a -> Flag -> Boolean
+export alias EndDCase a = a -> List DFlag -> Boolean
+// export alias MultiEndCase a = String -> EndCase a
 
 export alias MultiProcessor a = EndCase a -> Processor a -> a
 
@@ -137,9 +139,11 @@ renderMegaHelp = (useColor, n, desc) => helpWithColorAndPrefix(
 ${desc}
 `,
 )
-// alias ParsedFlagState a = Either String a
+alias ParsedFlagState a = Either String a
 
-// build :: (Show a, EnsignConfig a) => Program -> Processor a -> a -> List String -> ParsedFlagState a
+build :: (Show a, EnsignConfig a) => Program
+  -> EndDCase a
+  -> Processor a -> a -> List String -> ParsedFlagState a
 export build = (ens, doStop, processor, st, args) => where (ens) {
   Program(prog, desc, fl) => pipe(
     stateFromArgs(doStop, processor, st, fl),
@@ -153,11 +157,12 @@ export build = (ens, doStop, processor, st, args) => where (ens) {
 // doStop should be an independent check which allows us to `doStop(action, state, flag) ? Stop : Continue`
 // the processor should still just manipulate a given state against given args
 
-export multiBuild = (ens, doStop, select, processor, st, args) => where (ens) {
+multiBuild :: (Show a, EnsignConfig a) => MultiProgram -> EndCase a -> Processor a -> a -> List String -> Either String a
+export multiBuild = (ens, doStop, processor, st, args) => where (ens) {
   MultiProgram(n, desc, sbs) => do {
     { useColor, showHelp } = programConfig(st)
     rendered = renderMegaHelp(useColor, n, desc)
-    Log.env.processing("RENDERED MEGA", rendered)
+    Log.env.processing("RENDERED MEGA", #[rendered, args])
     uncertain = Either.Left("incomplete")
     return uncertain
   }

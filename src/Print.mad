@@ -7,7 +7,6 @@ import String from "String"
 import Term from "Terminal"
 
 import {
-  DAction,
   DFlag,
   ExpectedBoolean,
   ExpectedString,

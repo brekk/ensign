@@ -263,23 +263,22 @@ instance EnsignConfig Combo {
 
 pizzaTacoFlags = (kArg, mState, flag) => where (mState) {
   Pizza(state) => if (kArg == "pizza") {
-    Continue(Pizza(pizzaFlags(state, flag)))
+    Pizza(pizzaFlags(state, flag))
   } else {
-    Stop(Pizza(state))
+    Pizza(state)
   }
   Taco(state) => if (kArg == "taco") {
     pipe(
       tacoFlags(state),
       Taco,
-      Continue,
       Log.env.flagParse("parsed")
     )(flag)
   } else {
-    Stop(Taco(state))
+    Taco(state)
   }
 }
 
-continuousPizza = (state, _) => {
+stop = (state, _) => {
   { showHelp } = programConfig(state)
   return showHelp
 }
@@ -289,7 +288,9 @@ main = (args) => {
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
-    Ensign.build(pizzaShop, continuousPizza, pizzaFlags, INITIAL_PIZZA_STATE),
+    Ensign.build(pizzaShop, stop, pizzaFlags, INITIAL_PIZZA_STATE),
+    // Ensign.multiBuild(comboHutBell, continuousPizza, pizzaTacoFlags, INITIAL_PIZZA_STATE),
+    // Ensign.multiBuild(comboHutBell, stop, pizzaTacoFlags, INITIAL_PIZZA_STATE),
     // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
     // THIS THIS THIS THIS
     // Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),

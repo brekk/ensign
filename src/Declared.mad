@@ -28,8 +28,9 @@ export type DFlag
   List String,
   // description
   String)
-  | DAction(String)
+// | DAction(String)
 
+/*
 instance Comparable DFlag {
   compare = (a, b) => where (#[a, b]) {
     #[DAction(_), DFlag(_, _, _, _)] => LT
@@ -38,6 +39,7 @@ instance Comparable DFlag {
     #[DFlag(_, k, _, _), DFlag(_, k2, _, _)] => compare(k, k2)
   }
 }
+*/
 
 export type Invalid
   = ExpectedBoolean(String)
@@ -52,7 +54,7 @@ export flagString = DFlag(FString)
 export FlagString = flagString
 export flagBoolean = DFlag(FBoolean)
 export FlagBoolean = flagBoolean
-export Action = DAction
+// export Action = DAction
 
 export isStringFlag = (k) => k != FBoolean
 
@@ -80,10 +82,10 @@ _validKeysFromDFlag = List.reduce(
             flags
           )
         ]
-      DAction(name) => #[
-        List.append(name, actions),
-        flags
-      ]
+      // DAction(name) => #[
+      //   List.append(name, actions),
+      //   flags
+      // ]
     }
   },
   #[[], []],

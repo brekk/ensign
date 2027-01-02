@@ -1,4 +1,4 @@
-import type { DFlag, FlagKind, Invalid } from "@/Declared"
+import type { DeclaredFlag, FlagKind, Invalid } from "@/Declared"
 
 import { equals, identity, ifElse } from "Function"
 import IO from "IO"
@@ -11,7 +11,6 @@ import {
   ExpectedBoolean,
   ExpectedString,
   FBoolean,
-  FString,
   FStringRaw,
   UnexpectedFlag,
   Unparseable,
@@ -64,7 +63,6 @@ _printAliases = (als) => isEmpty(als)
     _summarizeAliases,
     (z) => "`" ++ z ++ "`",
   )(als)
-renderAction = (k, desc) => k ++ desc
 _flagMarkdownBlock :: DeclarationRenderer
 _flagMarkdownBlock = (rawKind, kind, k, als, desc) => "`"
     ++ flagify(k)
@@ -73,7 +71,7 @@ _flagMarkdownBlock = (rawKind, kind, k, als, desc) => "`"
   *${kind}*
   ${desc}${rawKind == FStringRaw ? " (This value is parsed without sanitization.)" : ""}`
 
-printFlag :: DeclarationRenderer -> List DFlag -> String
+printFlag :: DeclarationRenderer -> List DeclaredFlag -> String
 export printFlag = (render, x) => pipe(
   map(
     where {

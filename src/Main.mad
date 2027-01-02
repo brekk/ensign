@@ -1,19 +1,14 @@
 import type { Maybe } from "Maybe"
 
-import type { Stoppable } from "origami/Foldable"
-
 import type { Flag } from "@/Flags"
 
 import IO from "IO"
 import List from "List"
 import { Just, Nothing, isJust } from "Maybe"
 
-import { Continue, Stop } from "origami/Foldable"
-
 import {} from "@/Config"
-import { FlagBoolean, FlagRaw, FlagString } from "@/Declared"
 import Ensign from "@/Ensign"
-import { Flag, FlagAction, FlagToggle, InvalidFlag } from "@/Flags"
+import { Flag, FlagToggle, InvalidFlag } from "@/Flags"
 import Log from "@/Log"
 
 PIZZA_FLAGS = [
@@ -146,7 +141,6 @@ pizzaFlags = (state, flag) => where (IO.pTrace("PIZZA", flag)) {
         state
       }
     }
-  FlagAction(_) => state
   InvalidFlag => state
 }
 
@@ -160,8 +154,10 @@ defaultTacoOrder = {
 }
 defaultEconomy = { guac: false, sourCream: false }
 defaultPremium = { protein: Nothing }
+
 // `order taco --cheese --beans --guac --sour-cream`
 // `order taco --no-cheese --no-beans --no-guac --no-sour-cream --protein barbacoa`
+
 tacoFlags :: TacoOrder -> Flag -> TacoOrder
 tacoFlags = (state, flag) => pipe(
   where {
@@ -171,7 +167,6 @@ tacoFlags = (state, flag) => pipe(
         s2 = state
         { config } = s2
         order = s2.order ?? defaultTacoOrder
-        // {economy, premium} = order 
         economy = order.economy ?? defaultEconomy
         premium = order.premium ?? defaultPremium
         if (k == "beans") do {
@@ -226,7 +221,6 @@ tacoFlags = (state, flag) => pipe(
     }
 
     InvalidFlag => state
-    _ => state
   },
   Log.env.flagParse("parsed")
 )(flag)
@@ -286,18 +280,16 @@ stop = (state, _) => {
   return showHelp
 }
 
-stopMulti = (_, state, _) => {
-  { showHelp } = programConfig(state)
-  return showHelp
-}
-
 main = (args) => {
   pipe(
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
+    // run only the pizza shop
     // Ensign.build(pizzaShop, stop, pizzaFlags, INITIAL_PIZZA_STATE),
-    // Ensign.multiBuild(comboHutBell, continuousPizza, pizzaTacoFlags, INITIAL_PIZZA_STATE),
+    // run only the taco shop
+    // Ensign.build(tacoShop, stop, tacoFlags, TACO_STATE),
+    // run the combo pizza and taco shop 
     Ensign.multiBuild(
       comboHutBell,
       stop,
@@ -309,12 +301,6 @@ main = (args) => {
           ? Taco(TACO_STATE)
           : a
     ),
-    // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
-    // THIS THIS THIS THIS
-    // Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),
-    /* we can jump back out of Either if we want, */
-    /* by rolling back to the previous state as a fallback */
-    // Either.fromRight(INITIAL_STATE),
     bimap(IO.putLine, IO.pTrace("Final output")),
   )(args)
 }

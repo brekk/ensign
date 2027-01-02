@@ -1,5 +1,6 @@
+// this gives our users the ability to use any shape for their state
+// and as long as they add an instance of EnsignConfig, we can pull configuration values
 export alias EnsignRequiredConfig = { showHelp :: Boolean, useColor :: Boolean }
 interface EnsignConfig a {
   programConfig :: a -> EnsignRequiredConfig
-  // updateConfig :: EnsignRequiredConfig -> {}
 }

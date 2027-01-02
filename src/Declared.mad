@@ -3,7 +3,6 @@ import type { Maybe } from "Maybe"
 
 import type { Flag } from "@/Flags"
 
-import { EQ, GT, LT } from "Compare"
 import { Left, Right } from "Either"
 import Fn from "Function"
 import { always, when } from "Function"
@@ -18,7 +17,7 @@ import _String from "@/String"
 
 export type FlagKind = FStringRaw | FString | FBoolean
 
-export type DFlag
+export type DeclaredFlag
   = DFlag(
   // kind
   FlagKind,
@@ -28,18 +27,6 @@ export type DFlag
   List String,
   // description
   String)
-// | DAction(String)
-
-/*
-instance Comparable DFlag {
-  compare = (a, b) => where (#[a, b]) {
-    #[DAction(_), DFlag(_, _, _, _)] => LT
-    #[DAction(k), DAction(k2)] => compare(k, k2)
-    #[DFlag(_, _, _, _), DAction(_)] => GT
-    #[DFlag(_, k, _, _), DFlag(_, k2, _, _)] => compare(k, k2)
-  }
-}
-*/
 
 export type Invalid
   = ExpectedBoolean(String)
@@ -54,7 +41,6 @@ export flagString = DFlag(FString)
 export FlagString = flagString
 export flagBoolean = DFlag(FBoolean)
 export FlagBoolean = flagBoolean
-// export Action = DAction
 
 export isStringFlag = (k) => k != FBoolean
 
@@ -72,23 +58,14 @@ _appendKey = (key) => pipe(
 )
 
 _validKeysFromDFlag = List.reduce(
-  (agg, x) => where (agg) {
-    #[actions, flags] => where (x) {
-      DFlag(kind, key, aliases, _) =>
-        #[
-          actions,
-          List.append(
-            #[kind, _appendKey(key, aliases), key],
-            flags
-          )
-        ]
-      // DAction(name) => #[
-      //   List.append(name, actions),
-      //   flags
-      // ]
-    }
+  (flags, x) => where (x) {
+    DFlag(kind, key, aliases, _) =>
+      List.append(
+        #[kind, _appendKey(key, aliases), key],
+        flags
+      )
   },
-  #[[], []],
+  []
 )
 
 _handleBooleanFlag = (lookup, addFlag, addIssue, key, value) => pipe(
@@ -158,11 +135,11 @@ _lookup = (vkeys, key) => List.find(
   vkeys
 )
 
-check :: List DFlag -> Maybe (List Flag) -> ParsedValidation
+check :: List DeclaredFlag -> Maybe (List Flag) -> ParsedValidation
 export check = (declared, mParsed) => where (mParsed) {
   Just(parsed) =>
     do {
-      #[vActions, vkeys] = _validKeysFromDFlag(declared)
+      vkeys = _validKeysFromDFlag(declared)
       return List.reduce(
         _validator(_lookup(vkeys)),
         { flags: [], issues: [] },
@@ -174,7 +151,7 @@ export check = (declared, mParsed) => where (mParsed) {
     { issues: [Unparseable], flags: [] }
 }
 
-isRawFlag :: List DFlag -> String -> Boolean
+isRawFlag :: List DeclaredFlag -> String -> Boolean
 isRawFlag = (legend, k) => Log.env.flagString(
   `raw flag (${k})`,
   !List.isEmpty(legend) && List.any(
@@ -210,7 +187,7 @@ _processFlagString = (legend, x) => where (x) {
 
 // in order to handle raw strings vs. friendly strings
 // we need to check via the legend
-parseWithLegend :: List DFlag -> List String -> Maybe (List Flag)
+parseWithLegend :: List DeclaredFlag -> List String -> Maybe (List Flag)
 export parseWithLegend = (legend, xs) => pipe(
   Flags.preParseFlags,
   chain(
@@ -237,7 +214,7 @@ export parseWithLegend = (legend, xs) => pipe(
   ),
 )(xs)
 
-validate :: List DFlag -> Maybe (List Flag) -> Either (List Invalid) (List Flag)
+validate :: List DeclaredFlag -> Maybe (List Flag) -> Either (List Invalid) (List Flag)
 export validate = (declared, parsed) => pipe(
   check(declared),
   (raw) => List.isEmpty(raw.issues) ? Right(raw.flags) : Left(raw.issues),

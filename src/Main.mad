@@ -279,15 +279,20 @@ pizzaTacoFlags = (kArg, mState, flag) => where (mState) {
   }
 }
 
+continuousPizza = (state, _) => {
+  { showHelp } = programConfig(state)
+  return showHelp
+}
+
 main = (args) => {
   pipe(
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
-    // Ensign.build(pizzaShop, pizzaFlags, INITIAL_PIZZA_STATE),
+    Ensign.build(pizzaShop, continuousPizza, pizzaFlags, INITIAL_PIZZA_STATE),
     // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
     // THIS THIS THIS THIS
-    Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),
+    // Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),
     /* we can jump back out of Either if we want, */
     /* by rolling back to the previous state as a fallback */
     // Either.fromRight(INITIAL_STATE),

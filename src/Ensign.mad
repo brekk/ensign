@@ -15,7 +15,7 @@ import List from "List"
 import { Just, Nothing } from "Maybe"
 import String from "String"
 
-import { foldUntil } from "origami/Foldable"
+import { Continue, Stop, foldUntil } from "origami/Foldable"
 import {} from "origami/List"
 
 import Declared from "@/Declared"
@@ -38,14 +38,20 @@ export helpWithColorAndPrefix = (useColor, preface, fl) => {
   return preface ++ fn(fl)
 }
 
-export alias Processor a = a -> Flag -> Stoppable a
+export alias Processor a = a -> Flag -> a
+
+export alias EndCase a = a -> Flag -> Boolean
+
+export alias MultiProcessor a = EndCase a -> Processor a -> a
+
 export type Program
   = Program(String, String, List DFlag)
-  | MultiProgram(String, String, Dictionary String Program)
+
+export type MultiProgram = MultiProgram(String, String, Dictionary String Program)
 
 export name = where {
   Program(p, _, _) => p
-  MultiProgram(p, _, _) => p
+  // MultiProgram(p, _, _) => p
 }
 
 export multi = (n, d, progs) => MultiProgram(
@@ -59,26 +65,26 @@ export multi = (n, d, progs) => MultiProgram(
 
 export description = where {
   Program(_, d, _) => d
-  MultiProgram(_, d, _) => d
+  // MultiProgram(_, d, _) => d
 }
 export flags = where {
   Program(_, _, f) => f
-  _ => []
+  // _ => []
 }
 export alterFlags = (fn, prog) => where (prog) {
   Program(a, b, f) => Program(a, b, fn(f))
-  _ => prog
+  // _ => prog
 }
 
 // multiToProg :: (Dictionary String Program -> Maybe Program) -> Program -> List DFlag
-export multiToProg = (select) => where {
-  MultiProgram(k, _, pgs) => pipe(
-    select(k),
-    map(flags),
-    map((xs) => [DAction(k), ...xs])
-  )(pgs)
-  _ => Nothing
-}
+// export multiToProg = (select) => where {
+//   MultiProgram(k, _, pgs) => pipe(
+//     select(k),
+//     map(flags),
+//     map((xs) => [DAction(k), ...xs])
+//   )(pgs)
+//   _ => Nothing
+// }
 //
 // export subs = where {
 //   Program(_, _, _) => []
@@ -89,15 +95,16 @@ export multiToProg = (select) => where {
 //   MultiProgram(k, _, subz) => alterFlags(
 // }
 
-stateFromArgs :: (Show a, EnsignConfig a) => Processor a
-  -> a
-  -> List DFlag
-  -> List String
-  -> Either String a
-stateFromArgs = (processor, st, fl, args) => pipe(
+// stateFromArgs :: (Show a, EnsignConfig a) => Processor a
+//   -> a
+//   -> List DFlag
+//   -> List String
+//   -> Either String a
+stateFromArgs = (doStop, processor, st, fl, args) => pipe(
   readArgs(fl),
   map(Log.env.flag("flags from args")),
-  map(foldUntil(processor, st)),
+  // map(foldUntil((agg, x) => processor(agg, x), st)),
+  map(foldUntil((agg, x) => (doStop(agg, fl) ? Stop : Continue)(processor(agg, x)), st)),
   map(Log.env.state("state from flags")),
 )(args)
 
@@ -130,17 +137,21 @@ renderMegaHelp = (useColor, n, desc) => helpWithColorAndPrefix(
 ${desc}
 `,
 )
-alias ParsedFlagState a = Either String a
+// alias ParsedFlagState a = Either String a
 
-build :: (Show a, EnsignConfig a) => Program -> Processor a -> a -> List String -> ParsedFlagState a
-export build = (ens, processor, st, args) => where (ens) {
+// build :: (Show a, EnsignConfig a) => Program -> Processor a -> a -> List String -> ParsedFlagState a
+export build = (ens, doStop, processor, st, args) => where (ens) {
   Program(prog, desc, fl) => pipe(
-    stateFromArgs(processor, st, fl),
+    stateFromArgs(doStop, processor, st, fl),
     map(Log.env.processing("processed state")),
     processBuild(prog, desc, fl)
   )(args)
-  _ => Left("Unable to process a multi program using `build`")
+  // _ => Left("Unable to process a multi program using `build`")
 }
+
+// simplifying our state modifier meant that we lost our Stoppable
+// doStop should be an independent check which allows us to `doStop(action, state, flag) ? Stop : Continue`
+// the processor should still just manipulate a given state against given args
 
 export multiBuild = (ens, doStop, select, processor, st, args) => where (ens) {
   MultiProgram(n, desc, sbs) => do {
@@ -148,14 +159,9 @@ export multiBuild = (ens, doStop, select, processor, st, args) => where (ens) {
     rendered = renderMegaHelp(useColor, n, desc)
     Log.env.processing("RENDERED MEGA", rendered)
     uncertain = Either.Left("incomplete")
-    // huh = multiToProg(
-    //   Dict.get,
-    //   sbs
-    // )
-    // Log.env.ensign("RARW", huh)
     return uncertain
   }
-  _ => Left("Unable to process a non-multi program using `multiBuild`")
+  // _ => Left("Unable to process a non-multi program using `multiBuild`")
 }
 export flagBoolean = Declared.flagBoolean
 export flagString = Declared.flagString

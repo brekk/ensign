@@ -158,19 +158,32 @@ export build = (ens, doStop, processor, st, args) => where (ens) {
 // doStop should be an independent check which allows us to `doStop(action, state, flag) ? Stop : Continue`
 // the processor should still just manipulate a given state against given args
 
+alias Initializer a = a -> String -> a
+
 multiBuild :: (Show a, EnsignConfig a) => MultiProgram
-  -> EndKCase a
+  -> EndDCase a
   -> MultiProcessor a
   -> a
+  -> Initializer a
   -> List String
   -> Either String a
-export multiBuild = (ens, doStop, processor, st, args) => where (ens) {
+export multiBuild = (ens, doStop, processor, st, initializer, args) => where (ens) {
   MultiProgram(n, desc, sbs) => do {
-    // { useColor, showHelp } = programConfig(st)
-    // rendered = renderMegaHelp(useColor, n, desc)
-    // Log.env.processing("RENDERED MEGA", #[rendered, args])
-    uncertain = Either.Left("incomplete")
-    return uncertain
+    first = List.first(args) ?? ""
+    v = Dict.get(first, sbs)
+    initial = initializer(st, first)
+    w = map(
+      build(
+        $,
+        doStop,
+        processor(first),
+        initial,
+        List.drop(1, args)
+      ),
+      v
+    ) ?? Left("Unable to process arguments!")
+    Log.env.ensign(">>>>>>>>>>>>>>>>>>>>>>>>>", #[first, v, initial, w])
+    return w
   }
   // _ => Left("Unable to process a non-multi program using `multiBuild`")
 }

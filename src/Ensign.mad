@@ -61,8 +61,10 @@ export multi = (n, d, progs) => MultiProgram(
   n,
   d,
   pipe(
+    Log.env.ensign("<><><>"),
     map((p) => #[name(p), p]),
-    Dict.fromList
+    Dict.fromList,
+    Log.env.ensign("<><><><><><><>")
   )(progs)
 )
 

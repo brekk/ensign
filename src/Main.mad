@@ -269,7 +269,7 @@ pizzaTacoFlags = (kArg, mState, flag) => where (mState) {
   } else {
     Pizza(state)
   }
-  Taco(state) => if (kArg == "taco") {
+  Taco(state) => if (kArg == "texmex") {
     pipe(
       tacoFlags(state),
       Taco,
@@ -298,7 +298,17 @@ main = (args) => {
     IO.pTrace("hi, whaddaya want?"),
     // Ensign.build(pizzaShop, stop, pizzaFlags, INITIAL_PIZZA_STATE),
     // Ensign.multiBuild(comboHutBell, continuousPizza, pizzaTacoFlags, INITIAL_PIZZA_STATE),
-    Ensign.multiBuild(comboHutBell, stop, pizzaTacoFlags, NoCombo, (a, k) => k == "pizza" ? Pizza(INITIAL_PIZZA_STATE) : Taco(TACO_STATE)),
+    Ensign.multiBuild(
+      comboHutBell,
+      stop,
+      pizzaTacoFlags,
+      NoCombo,
+      (a, k) => k == "pizza"
+        ? Pizza(INITIAL_PIZZA_STATE)
+        : k == "texmex"
+          ? Taco(TACO_STATE)
+          : a
+    ),
     // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
     // THIS THIS THIS THIS
     // Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),

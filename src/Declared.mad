@@ -185,7 +185,6 @@ isRawFlag = (legend, k) => Log.env.flagString(
           key == ll || List.any(Fn.equals(ll), aliases)
         ) && kind == FStringRaw
       }
-      _ => false
     },
     legend
   )

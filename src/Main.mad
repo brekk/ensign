@@ -247,7 +247,7 @@ comboHutBell = Ensign.multi(
 )
 // we need to combine pizza flags and taco flags
 // because right now they're separate types
-type Combo = Pizza(PizzaOrder) | Taco(TacoOrder)
+type Combo = NoCombo | Pizza(PizzaOrder) | Taco(TacoOrder)
 
 instance EnsignConfig Combo {
   programConfig = (x) => where (x) {
@@ -258,9 +258,11 @@ instance EnsignConfig Combo {
       }
     )
     Pizza({ showHelp, useColor }) => ({ showHelp, useColor })
+    NoCombo => ({ showHelp: true, useColor: true })
   }
 }
 
+pizzaTacoFlags :: String -> a -> Flag -> a
 pizzaTacoFlags = (kArg, mState, flag) => where (mState) {
   Pizza(state) => if (kArg == "pizza") {
     Pizza(pizzaFlags(state, flag))
@@ -276,9 +278,15 @@ pizzaTacoFlags = (kArg, mState, flag) => where (mState) {
   } else {
     Taco(state)
   }
+  NoCombo => NoCombo
 }
 
 stop = (state, _) => {
+  { showHelp } = programConfig(state)
+  return showHelp
+}
+
+stopMulti = (_, state, _) => {
   { showHelp } = programConfig(state)
   return showHelp
 }
@@ -288,9 +296,9 @@ main = (args) => {
     /* drop the first value, that's the name of this file */
     List.drop(1),
     IO.pTrace("hi, whaddaya want?"),
-    Ensign.build(pizzaShop, stop, pizzaFlags, INITIAL_PIZZA_STATE),
+    // Ensign.build(pizzaShop, stop, pizzaFlags, INITIAL_PIZZA_STATE),
     // Ensign.multiBuild(comboHutBell, continuousPizza, pizzaTacoFlags, INITIAL_PIZZA_STATE),
-    // Ensign.multiBuild(comboHutBell, stop, pizzaTacoFlags, INITIAL_PIZZA_STATE),
+    Ensign.multiBuild(comboHutBell, stopMulti, pizzaTacoFlags, NoCombo),
     // Ensign.build(tacoShop, tacoFlags, TACO_STATE),
     // THIS THIS THIS THIS
     // Ensign.multiBuild(comboHutBell, (_) => false, (_) => false, pizzaTacoFlags, Pizza(INITIAL_PIZZA_STATE)),

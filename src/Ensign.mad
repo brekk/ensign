@@ -42,9 +42,10 @@ export alias Processor a = a -> Flag -> a
 
 export alias EndCase a = a -> Flag -> Boolean
 export alias EndDCase a = a -> List DFlag -> Boolean
-// export alias MultiEndCase a = String -> EndCase a
+export alias EndKCase a = String -> a -> Flag -> Boolean
+export alias MultiProcessor a = String -> a -> Flag -> a
 
-export alias MultiProcessor a = EndCase a -> Processor a -> a
+// export alias MultiProcessor a = EndCase a -> Processor a -> a
 
 export type Program
   = Program(String, String, List DFlag)
@@ -157,12 +158,17 @@ export build = (ens, doStop, processor, st, args) => where (ens) {
 // doStop should be an independent check which allows us to `doStop(action, state, flag) ? Stop : Continue`
 // the processor should still just manipulate a given state against given args
 
-multiBuild :: (Show a, EnsignConfig a) => MultiProgram -> EndCase a -> Processor a -> a -> List String -> Either String a
+multiBuild :: (Show a, EnsignConfig a) => MultiProgram
+  -> EndKCase a
+  -> MultiProcessor a
+  -> a
+  -> List String
+  -> Either String a
 export multiBuild = (ens, doStop, processor, st, args) => where (ens) {
   MultiProgram(n, desc, sbs) => do {
-    { useColor, showHelp } = programConfig(st)
-    rendered = renderMegaHelp(useColor, n, desc)
-    Log.env.processing("RENDERED MEGA", #[rendered, args])
+    // { useColor, showHelp } = programConfig(st)
+    // rendered = renderMegaHelp(useColor, n, desc)
+    // Log.env.processing("RENDERED MEGA", #[rendered, args])
     uncertain = Either.Left("incomplete")
     return uncertain
   }
